@@ -4,6 +4,12 @@ import { YupSchemaValidator } from 'libs/validation/yup.validator';
 import { BadRequestException } from 'libs/includes/external.response';
 import { {{entity.name}} } from 'libs/domain-models/domain.entities';
 import { {{entity.name}}Schema } from 'libs/validation/yup.domain.entities.schema';
+: set identityName = "_id"
+: for property in entity.properties
+: if property.is-id
+: set identityName = property.name
+: end-if
+: end-for
 :
 export class {{entity.name}}Validator {
 :
@@ -16,7 +22,7 @@ export class {{entity.name}}Validator {
 :
   static async validateForUpdate(payload: {{entity.name}}) {
     const idSchema = Yup.object({
-      _id: Yup.string().required(),
+      {{identityName}}: Yup.string().required(),
     })
       .required()
       .strict()

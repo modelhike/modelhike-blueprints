@@ -1,4 +1,10 @@
 : set dbCollection = entity.name | split-camel-to-kebabcase
+: set identityName = "_id"
+: for property in entity.properties
+: if property.is-id
+: set identityName = property.name
+: end-if
+: end-for
 : set-str api.cqrs-name
 Update{{entity.name}}Command
 : end-set
@@ -28,7 +34,7 @@ export class Update{{entity.name}}Command {
         await client.connect('{{dbCollection}}');
 
         response = await client.update({
-            id: this.payload._id,
+            id: this.payload.{{identityName}},
             payload: this.payload,
           });
 :

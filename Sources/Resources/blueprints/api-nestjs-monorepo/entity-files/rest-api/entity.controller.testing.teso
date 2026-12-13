@@ -1,4 +1,10 @@
 : set entity_name = entity.name | lowercase
+: set identityName = "_id"
+: for property in entity.properties
+: if property.is-id
+: set identityName = property.name
+: end-if
+: end-for
 
 import * as request from 'supertest';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -104,9 +110,8 @@ describe('{{entity.name}}Controller (integration)', () => {
 : else-if api.is-update
 :
   it('/PUT {{entity_name}} existing', async () => {
-    const payload = {
-    "_id": existingId, {{api.entity | sample-json }}
-    }
+    const payload: any = { {{ api.entity | sample-json }} }
+    payload.{{identityName}} = existingId;
     const busResponse = InternalResponse.success()
     const response = { ...CommandOkResponse }
 :
@@ -122,9 +127,8 @@ describe('{{entity.name}}Controller (integration)', () => {
 
 :
   it('/PUT {{entity_name}} non-existing', async () => {
-    const payload = {
-    "_id": nonExistingId, {{api.entity | sample-json }}
-    }
+    const payload: any = { {{ api.entity | sample-json }} }
+    payload.{{identityName}} = nonExistingId;
     const busResponse = InternalResponse.noData()
     const response = dataNotFoundError
 :
@@ -222,6 +226,6 @@ describe('{{entity.name}}Controller (integration)', () => {
         ...QueryOkResponse
       }));
   });
-});
 : end-if
 : end-for
+});
