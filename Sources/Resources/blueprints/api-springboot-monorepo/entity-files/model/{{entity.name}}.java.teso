@@ -34,7 +34,7 @@ import org.springframework.web.reactive.socket.client.WebSocketClient;
 : if entity.has-grpc-logic
 import io.grpc.ManagedChannel;
 : end-if
-: if module.has-embedded-types
+: if module_needs_types
 import {{module_pkg_name}}.types.*;
 : end-if
 

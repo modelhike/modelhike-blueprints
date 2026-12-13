@@ -1,5 +1,13 @@
 //import * as bcrypt from 'bcrypt';
-import { ExtendedReference, Reference } from 'libs/domain-models/common.classes';
+import { AuditRef } from 'libs/includes/audit';
+
+export interface UserExtendedRef extends AuditRef {
+  info?: any;
+  infoType?: string;
+  avatar?: string;
+  linkRef?: string;
+  linkType?: string;
+}
 
 export class UserSessionJwt {
   userRef?: string;
@@ -18,15 +26,15 @@ export class UserSessionJwt {
     //   (this.type = payload.type);
   }
 
-  public getUserRef(): Reference {
-    const obj = new Reference();
+  public getUserRef(): AuditRef {
+    const obj: AuditRef = {};
     obj.ref = this.userRef;
     obj.display = this.userDisp;
     return obj;
   }
 
-  public getUserExtendedRef(): ExtendedReference {
-    const obj = new ExtendedReference();
+  public getUserExtendedRef(): UserExtendedRef {
+    const obj: UserExtendedRef = {};
     obj.ref = this.userRef;
     obj.display = this.userDisp;
     obj.avatar = this.userAvatar;

@@ -1,0 +1,13 @@
+-----
+/include-if : uses_coded_value
+-----
+package {{embedded_type_pkg_name}};
+
+import lombok.Data;
+
+@Data
+public class CodedValue {
+  private String vsRef;
+  private String code;
+  private String display;
+}

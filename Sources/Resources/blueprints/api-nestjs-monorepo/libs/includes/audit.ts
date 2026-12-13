@@ -1,11 +1,15 @@
-import { Reference } from 'libs/domain-models/common.classes';
+export interface AuditRef {
+  ref?: string;
+  type?: string;
+  display?: string;
+}
 
 export class Audit {
   ver: string;
-  crBy: Reference;
+  crBy: AuditRef;
   crDt: Date;
   upDt: Date;
-  upBy: Reference;
+  upBy: AuditRef;
   srcId: string;
   srcApp: string;
   del: boolean;

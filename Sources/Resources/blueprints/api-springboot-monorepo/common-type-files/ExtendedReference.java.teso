@@ -1,0 +1,18 @@
+-----
+/include-if : uses_extended_reference
+-----
+package {{embedded_type_pkg_name}};
+
+import lombok.Data;
+
+@Data
+public class ExtendedReference {
+  private String ref;
+  private String type;
+  private String display;
+  private Object info;
+  private String infoType;
+  private String avatar;
+  private String linkRef;
+  private String linkType;
+}

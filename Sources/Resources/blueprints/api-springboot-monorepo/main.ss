@@ -11,6 +11,42 @@ symbols-to-load : java
 announce "Generating SpringBoot Reactive Apis (monorepo) ..."
 
 for module in @container.modules
+set uses_reference = false
+set uses_extended_reference = false
+set uses_coded_value = false
+for entity in module.entities-and-dtos
+for property in entity.properties
+set property_type = property | typename
+if property_type == "Reference"
+set uses_reference = true
+end-if
+if property_type == "ExtendedReference"
+set uses_extended_reference = true
+end-if
+if property_type == "CodedValue"
+set uses_coded_value = true
+end-if
+end-for
+end-for
+for embedded-type in module.embedded-types
+for property in embedded-type.properties
+set property_type = property | typename
+if property_type == "Reference"
+set uses_reference = true
+end-if
+if property_type == "ExtendedReference"
+set uses_extended_reference = true
+end-if
+if property_type == "CodedValue"
+set uses_coded_value = true
+end-if
+end-for
+end-for
+set module_needs_types = module.has-embedded-types
+if uses_reference or uses_extended_reference or uses_coded_value
+set module_needs_types = true
+end-if
+
 set working_dir = "/"
 
 set module_folder_name = module.name| lowercase + kebabcase
@@ -91,6 +127,16 @@ end-set
 render-folder "embedded-type-files" to embedded_type_dir
 
 end-for // embedded type for loop
+
+set-str embedded_type_pkg_name
+> {{module_pkg_name}}.types
+end-set
+
+set-str embedded_type_dir
+> /base-services/{{module_folder_name}}/src/{{module_folder_structure}}/types/
+end-set
+
+render-folder "common-type-files" to embedded_type_dir
 
 set-str  module_dir
 > /base-services/{{module_folder_name}}/

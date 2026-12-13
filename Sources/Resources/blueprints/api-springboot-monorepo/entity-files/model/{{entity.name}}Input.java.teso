@@ -7,7 +7,7 @@ package {{entity_pkg_name}}.model;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import lombok.Data;
-: if module.has-embedded-types
+: if module_needs_types
 import {{module_pkg_name}}.types.*;
 : end-if
 

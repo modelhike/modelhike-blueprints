@@ -1,0 +1,13 @@
+-----
+/include-if : uses_reference
+-----
+package {{embedded_type_pkg_name}};
+
+import lombok.Data;
+
+@Data
+public class Reference {
+  private String ref;
+  private String type;
+  private String display;
+}

@@ -10,3 +10,4 @@ export class {{type.name}} {
 : end-for
 
 : end-for
+export {};

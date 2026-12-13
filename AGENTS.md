@@ -518,6 +518,8 @@ Controller method → CommandBus/QueryBus.execute() → InternalResponse
 
 ## 9. Blueprint 2: `api-springboot-monorepo`
 
+**Common types:** the built-in `Reference`, `CodedValue` and `ExtendedReference` are rendered only when the model uses them. `common-type-files/` gates each file with `include-if` on the usage flags that `main.ss` computes per module. `Audit` is not built in; a model that uses it must define it.
+
 **Identity field:** the identity is the property marked `**` or typed `ID`, whatever its name. The entity model marks it with `@Id`, so Spring Data finds it under any name. Models whose only identity is `_id` without `**` are embedded types and get no CRUD (`W308`).
 
 ### Overview
