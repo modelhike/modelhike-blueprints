@@ -467,6 +467,8 @@ render "jest.config.ts"                               → /jest.config.ts
 **CQRS Command/Query pattern:**
 Each file exports both the Command/Query class AND its Handler. The command/query holds the logic in a `run()` method; the handler delegates to `command.run()`.
 
+**Identity field:** an entity's identity is the property marked `**` or typed `ID`, whatever its name. Templates read it through `is-id`, falling back to `_id`. `DBClient` keeps identity values as given; only a 24-hex value is read as an ObjectId. Create stores the identity as Mongo `_id`, or generates an ObjectId when none is supplied. The controller does not reject ids by format.
+
 **Controller list endpoint with dynamic query params:**
 The controller template contains inline template functions (`getQueryParamString`, `getQueryParamNameAsQueryInput`, `getQuerySplitStatementsIfAny`) to handle multi-value filter params (comma-separated values split into `Set<T>`).
 
@@ -515,6 +517,8 @@ Controller method → CommandBus/QueryBus.execute() → InternalResponse
 ---
 
 ## 9. Blueprint 2: `api-springboot-monorepo`
+
+**Identity field:** the identity is the property marked `**` or typed `ID`, whatever its name. The entity model marks it with `@Id`, so Spring Data finds it under any name. Models whose only identity is `_id` without `**` are embedded types and get no CRUD (`W308`).
 
 ### Overview
 

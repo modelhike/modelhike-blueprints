@@ -4,7 +4,6 @@ import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put, Query, R
 import { InternalResponse } from 'libs/includes/internal.response';
 import { ExternalResponse } from 'libs/includes/external.response';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
-import { ObjectId } from 'mongodb';
 import { UserSessionJwt } from 'libs/auth/auth.token';
 import { {{entity.name}} } from 'libs/domain-models/domain.entities';
 import { {{entity.name}}Validator } from './validator';
@@ -54,9 +53,6 @@ export class {{entity.name}}Controller {
 : else-if api.is-delete
   @Delete('{{api.path}}')
   async delete{{entity.name}}(@Param('id') id: string, @Req() request: any): Promise<any> {
-      if (!ObjectId.isValid(id)) {
-        return ExternalResponse.badRequest('Invalid Request!!');
-      }
 :
       const token = new UserSessionJwt(request.jwt);
       const response: InternalResponse = await this.commandBus.execute(new Delete{{entity.name}}Command(id, token));
@@ -67,9 +63,6 @@ export class {{entity.name}}Controller {
 : else-if api.is-get-by-id
   @Get('{{api.path}}')
   async get{{entity.name}}ById(@Param('id') id: string): Promise<any> {
-      if (!ObjectId.isValid(id)) {
-        return ExternalResponse.badRequest('Invalid Request!!');
-      }
 :
       const response: InternalResponse = await this.queryBus.execute(new Get{{entity.name}}Query(id));
 :

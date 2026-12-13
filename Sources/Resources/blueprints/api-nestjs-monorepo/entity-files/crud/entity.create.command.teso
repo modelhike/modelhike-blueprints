@@ -1,4 +1,10 @@
 : set dbCollection = entity.name | split-camel-to-kebabcase
+: set identityName = "_id"
+: for property in entity.properties
+: if property.is-id
+: set identityName = property.name
+: end-if
+: end-for
 : set-str api.cqrs-name
 Create{{entity.name}}Command
 : end-set
@@ -26,7 +32,7 @@ export class Create{{entity.name}}Command {
     try {
         await client.connect('{{dbCollection}}');
 
-        const createResponse = await client.insert(this.payload);
+        const createResponse = await client.insert({ ...this.payload, _id: this.payload.{{identityName}} });
         if (createResponse?.result?.insertedId) {
             response = InternalResponse.success();
         } else {

@@ -40,6 +40,11 @@ export class DBClient {
     this.collection = this.db.collection(collectionName);
   }
 
+  // The identity is kept as given. Only a 24-hex value is read as an ObjectId; any other string is used as-is.
+  private toMongoId(id: any): any {
+    return typeof id === 'string' && /^[a-f0-9]{24}$/i.test(id) ? new ObjectId(id) : id;
+  }
+
   async close() {
     if (this.client) {
       await this.client.close();
@@ -66,8 +71,10 @@ export class DBClient {
       audit.upBy = this.token.getUserRef();
       audit.del = false;
 
+      const { _id, ...rest } = payload;
       const payloadToInsert = {
-        ...payload,
+        ...rest,
+        _id: _id != null ? this.toMongoId(_id) : new ObjectId(),
         audit: audit,
       };
 
@@ -103,7 +110,7 @@ export class DBClient {
         delete upDtPayload._id;
       }
 
-      const updateResponse = await this.collection.updateOne({ _id: new ObjectId(id) }, { $set: { ...upDtPayload } });
+      const updateResponse = await this.collection.updateOne({ _id: this.toMongoId(id) }, { $set: { ...upDtPayload } });
 
       if (updateResponse?.matchedCount) {
         response = InternalResponse.success();
@@ -175,7 +182,7 @@ export class DBClient {
         'audit.upBy': audit.upBy,
         'audit.del': true,
       };
-      const updateResponse = await this.collection.updateOne({ _id: new ObjectId(id) }, { $set: { ...upDtPayload } });
+      const updateResponse = await this.collection.updateOne({ _id: this.toMongoId(id) }, { $set: { ...upDtPayload } });
 
       if (updateResponse?.matchedCount) {
         response = InternalResponse.success();
@@ -205,7 +212,7 @@ export class DBClient {
       const getData = await this.findById(id);
       if (!getData?.result?._id) { return InternalResponse.noData(); }
 
-      const updateResponse = await this.collection.updateOne({ _id: new ObjectId(id) }, { $set: { ...upDtPayload } });
+      const updateResponse = await this.collection.updateOne({ _id: this.toMongoId(id) }, { $set: { ...upDtPayload } });
 
       if (updateResponse?.matchedCount) {
         response = InternalResponse.success();
@@ -234,7 +241,7 @@ export class DBClient {
       const getData = await this.findById(id);
       if (!getData?.result?._id) { return InternalResponse.noData(); }
 
-      const updateResponse = await this.collection.updateOne({ _id: new ObjectId(id) }, { $set: { ...upDtPayload } });
+      const updateResponse = await this.collection.updateOne({ _id: this.toMongoId(id) }, { $set: { ...upDtPayload } });
 
       if (updateResponse?.matchedCount) {
         response = InternalResponse.success();
@@ -276,7 +283,7 @@ export class DBClient {
   async hardDeleteOneById(_id: string): Promise<InternalResponse> {
     let response: InternalResponse;
     try {
-      const targetIdToDelete = new ObjectId(_id);
+      const targetIdToDelete = this.toMongoId(_id);
 
       const delResponse = await this.collection.deleteOne({ _id: targetIdToDelete });
       if (delResponse?.deletedCount) {
@@ -299,7 +306,7 @@ export class DBClient {
     let response: InternalResponse;
     try {
       const result = await this.collection.findOne({
-        _id: new ObjectId(id),
+        _id: this.toMongoId(id),
         'audit.del': false,
       });
 
@@ -371,7 +378,7 @@ export class DBClient {
     let response: InternalResponse;
 
     try {
-      const targetIds = [...ids].map(id => new ObjectId(id));
+      const targetIds = [...ids].map(id => this.toMongoId(id));
 
       const formattedQuery = {
         _id: { $in: targetIds },
