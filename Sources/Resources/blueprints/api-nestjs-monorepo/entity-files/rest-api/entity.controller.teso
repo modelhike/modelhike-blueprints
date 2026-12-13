@@ -136,6 +136,50 @@ export class {{entity.name}}Controller {
   }
 :
 
+: else-if api.is-list-by-custom-props
+
+: set-str listByRoute
+: spaceless
+by/
+: for property in api.properties-involved
+{{property.name | split-camel-to-kebabcase}}
+: if not @loop.last
+: if api.is-and-condition-for-properties-involved
+-and-
+: else
+-or-
+: end-if
+: end-if
+: end-for
+: end-spaceless
+: end-set
+
+: set-str listByArgs
+: spaceless
+: for property in api.properties-involved
+{{property.name}}
+: if not @loop.last
+,
+: end-if
+: end-for
+: end-spaceless
+: end-set
+
+  @Get('{{listByRoute}}')
+  async {{api.name}}(
+    @Query('page', ParseIntPipe) page: number = 1,
+    @Query('limit', ParseIntPipe) limit: number = 10,
+: for property in api.properties-involved
+    @Query('{{property.name}}') {{property.name}}?: string,
+: end-for
+  ): Promise<any> {
+    const response: InternalResponse = await this.queryBus.execute(
+      new {{api.cqrs-classname}}(page, limit, {{listByArgs}}),
+    );
+    return ExternalResponse.query(response);
+  }
+:
+
 : end-if
 : end-for // apis for loop
 :

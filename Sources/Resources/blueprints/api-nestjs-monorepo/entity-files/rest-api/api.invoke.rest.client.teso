@@ -59,5 +59,35 @@ Authorization: Bearer TOKEN
 :
   : end-if
 
+: else-if api.is-list-by-custom-props
+
+: set-str listByRoute
+: spaceless
+by/
+: for property in api.properties-involved
+{{property.name | split-camel-to-kebabcase}}
+: if not @loop.last
+: if api.is-and-condition-for-properties-involved
+-and-
+: else
+-or-
+: end-if
+: end-if
+: end-for
+: end-spaceless
+: end-set
+
+: set-str listBySampleQuery
+: spaceless
+: for property in api.properties-involved
+&{{property.name}}=sample
+: end-for
+: end-spaceless
+: end-set
+
+### {{api.name}}
+GET {{baseUrlString}}/{{listByRoute}}?page=1&limit=10{{listBySampleQuery}}
+Authorization: Bearer TOKEN
+:
 : end-if
 : end-for // apis for loop

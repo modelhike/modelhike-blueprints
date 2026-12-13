@@ -14,7 +14,7 @@ let package = Package(
         .executable(name: "DevTester_Blueprints", targets: ["DevTester_Blueprints"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/modelhike/modelhike-lib", branch: "main")
+        .package(url: "https://github.com/modelhike/modelhike", branch: "main")
     ],
     targets: [
         .target(

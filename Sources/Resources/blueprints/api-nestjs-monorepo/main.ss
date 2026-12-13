@@ -114,6 +114,23 @@ else-if api.is-list
 
 	render-file "entity-files/crud/entity.get.all.query" as file_name
 
+else-if api.is-list-by-custom-props
+
+	set-str file_name
+	> {{api.name | split-camel-to-kebabcase}}.ts
+	end-set
+
+	set-str classname
+	> {{api.name | upperFirst}}Query
+	end-set
+
+	set api.cqrs-classname = classname
+	set-str api.cqrs-file-import-path
+	> ./crud/{{api.name | split-camel-to-kebabcase}}
+	end-set
+
+	render-file "entity-files/crud/entity.list.by.custom.query" as file_name
+
 else
     fatal-error unknown api '{{api.name}}', with type '{{api.type}}'
 end-if

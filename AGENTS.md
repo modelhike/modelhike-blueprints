@@ -459,6 +459,7 @@ render "jest.config.ts"                               → /jest.config.ts
 | `is-delete` | `delete.<entity>.ts` | `Delete<Entity>Command` + handler |
 | `is-get-by-id` | `get.<entity>.byId.ts` | `Get<Entity>Query` + handler |
 | `is-list` | `list.<entity-plural>.ts` | `Find<Entity>ByQuery` + handler |
+| `is-list-by-custom-props` | `<api-name-kebab>.ts`, e.g. `list-flights-by-arrival-station.ts` (`entity-files/crud/entity.list.by.custom.query.teso`) | `<ApiName>Query` + handler; filters on `api.properties-involved`, joined with `$or` or AND per `api.is-and-condition-for-properties-involved` |
 | anything else | — | `fatal-error` halts generation |
 
 ### Key NestJS Template Patterns
@@ -927,6 +928,9 @@ This means `token.getUserRef()` returns an empty `Reference` object (no actual u
 | **SpringBoot custom logic stubs** | `CustomLogicApi.java.teso` and `CustomLogicListApi.java.teso` generate `return null; //TODO Implement this` — these are intentional scaffolds requiring manual implementation. |
 | **SpringBoot docker-compose duality** | Two compose files exist: `docker-compose-apps.yml.teso` (simple) and `docker-compose-base-services.yml.teso` (includes `SPRING_CONFIG_LOCATION` for config repo). The intended use-case distinction is not documented. |
 | **`ListCustom...Query` debug log** | `ListCustom{{entity.name | plural}}Query.java.teso` has a stray `System.out.println("Number of OR flights: " + count)` debug line in the generated code. |
+| **NestJS `common.modelhike` dependency** | Generated `domain.entities.ts` uses `Reference` and `common.classes.ts` is only written when the model defines common types. A model without `common.modelhike` produces TypeScript that does not compile and an import of a missing `libs/domain-models/common.classes`. |
+| **NestJS `controller.test.ts` template** | Generated tests reference undefined `queryBus` and `app` (`entity.controller.testing.teso`). No test is generated for `is-list-by-custom-props` APIs. |
+| **NestJS `update.station` template** | `update.<entity>.ts` reads `_id` from the entity type, which is not declared on the generated type (`Property '_id' does not exist`). |
 
 ---
 
