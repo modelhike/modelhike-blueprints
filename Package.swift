@@ -1,4 +1,4 @@
-// swift-tools-version: 6.2
+// swift-tools-version: 6.3
 import PackageDescription
 
 let package = Package(
@@ -20,7 +20,7 @@ let package = Package(
         .target(
             name: "ModelHike_Blueprints",
             dependencies: [
-                .product(name: "ModelHike", package: "modelhike-lib")
+                .product(name: "ModelHike", package: "modelhike")
             ],
             path: "Sources",
             resources: [
@@ -31,7 +31,7 @@ let package = Package(
             name: "DevTester_Blueprints",
             dependencies: [
                 "ModelHike_Blueprints",
-                .product(name: "ModelHike", package: "modelhike-lib"),
+                .product(name: "ModelHike", package: "modelhike"),
             ],
             path: "DevTester"
         ),

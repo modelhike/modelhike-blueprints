@@ -71,7 +71,7 @@ dependencies: [
 
 ```
 modelhike-blueprints/
-├── Package.swift                          # SPM manifest (Swift 6.0, macOS 13+, iOS 16+)
+├── Package.swift                          # SPM manifest (swift-tools-version 6.3, macOS 13+, iOS 16+)
 ├── README.md                              # Brief README listing available blueprints
 ├── LICENSE                                # MIT License (copyright 2024 modelhike)
 ├── .gitignore
@@ -938,7 +938,7 @@ This means `token.getUserRef()` returns an empty `Reference` object (no actual u
 
 ### Prerequisites
 
-- Swift 6.0+ (Xcode 16+ or swift toolchain)
+- Swift 6.3+ (Xcode 26+ or swift toolchain)
 - The sibling `modelhike` package at `../modelhike` (same parent directory)
 - A domain model file understood by the `ModelHike` pipeline
 
