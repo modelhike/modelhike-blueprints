@@ -25,7 +25,7 @@ Content-Type: application/json
 Authorization: Bearer TOKEN
 :
 {
-    "_id": "{{randomID}}",{{api.entity | sample-json }}
+    {{api.entity | sample-json }}
 }
 :
 : else-if api.is-delete

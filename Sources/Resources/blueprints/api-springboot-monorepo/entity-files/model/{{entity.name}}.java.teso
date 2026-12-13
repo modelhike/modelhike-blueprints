@@ -1,8 +1,17 @@
 : import-file "java.imports"
 : set dbCollection = entity.name | split-camel-to-kebabcase + plural
+: set hasIdentity = false
+: for property in entity.properties
+: if property.is-id
+: set hasIdentity = true
+: end-if
+: end-for
 package {{entity_pkg_name}}.model;
 :
 import org.springframework.data.mongodb.core.mapping.Document;
+: if hasIdentity
+import org.springframework.data.annotation.Id;
+: end-if
 import java.util.Date;
 import java.util.ArrayList;
 import lombok.Data;
@@ -59,6 +68,9 @@ public class {{entity.name}} {
 : if property.is-array
   private ArrayList<{{property | typename}}> {{property.name}} = new ArrayList<>();
 : else
+: if property.is-id
+  @Id
+: end-if
   private {{property | typename}} {{property.name}};
 : end-if
 : end-for
