@@ -49,7 +49,7 @@ blood run modelhike_blueprints.main -- --output out/
 | `official_finder_tests.blood` | Hand-written smoke tests executing official `main.ss` scripts against fixture models |
 | `devtester/` | Local in-memory or persisting blueprint smoke runner |
 | `docs/` | API reference, blueprint catalog, authoring and embedding workflow |
-| `REPO.md` | Package file tree, generated-file notes, and module responsibilities |
+| `.repo/REPO.md` | Package file tree, generated-file notes, and module responsibilities |
 
 ## Blueprint inventory
 

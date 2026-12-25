@@ -103,7 +103,7 @@ For the TemplateSoup/SoupyScript language the blueprints are written in, see the
 
 ## Project layout
 
-[REPO.md](REPO.md) maps the package directories, generated files, and module responsibilities.
+[REPO.md](.repo/REPO.md) maps the package directories, generated files, and module responsibilities.
 
 ## Verification
 
@@ -122,7 +122,7 @@ blood run modelhike_blueprints.embedding.main
 
 ## Contributing and security
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Third-party attribution is in [CREDITS.md](CREDITS.md).
+See [CONTRIBUTING.md](.github/CONTRIBUTING.md), [SECURITY.md](.github/SECURITY.md), and [CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md). Third-party attribution is in [CREDITS.md](CREDITS.md).
 
 ## License
 

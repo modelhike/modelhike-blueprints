@@ -7,7 +7,8 @@ modelhike-blueprints/
 ├── package.blood
 ├── AGENTS.md
 ├── README.md
-├── REPO.md
+├── .github/
+├── .repo/
 ├── docs/
 │   ├── api-reference.md
 │   ├── authoring-and-embedding.md
