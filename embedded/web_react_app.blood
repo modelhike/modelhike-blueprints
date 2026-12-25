@@ -1,0 +1,86 @@
+namespace modelhike_blueprints
+
+priv fn web_react_app_asset_0() -> modelhike.EmbeddedAsset {
+    modelhike.EmbeddedAsset.new("_root_/.gitignore", 420u32, "877c8d36f5cd89e476c871a393f3a3d6e7e31dad722a6ad719a90cb6df001e9e", modelhike.AssetContent.text("node_modules\ndist\n.DS_Store\n"))
+}
+
+priv fn web_react_app_asset_1() -> modelhike.EmbeddedAsset {
+    modelhike.EmbeddedAsset.new("_root_/index.html.teso", 420u32, "74be14a785ff286113c4d0524ddc2d877335bc79b512f5934ce02db7486c6ac8", modelhike.AssetContent.text("<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>{{Product-name}}</title>\n  </head>\n  <body>\n    <div id=\"root\"></div>\n    <script type=\"module\" src=\"/src/main.tsx\"></script>\n  </body>\n</html>\n"))
+}
+
+priv fn web_react_app_asset_2() -> modelhike.EmbeddedAsset {
+    modelhike.EmbeddedAsset.new("_root_/package.json.teso", 420u32, "19ef8f9f27ef848a73f0714057b92e20c85d4069417b76ebb326c41e1b7a2514", modelhike.AssetContent.text("{\n  \"name\": \"{{Product-name | lowercase + kebabcase}}\",\n  \"private\": true,\n  \"version\": \"0.1.0\",\n  \"type\": \"module\",\n  \"scripts\": {\n    \"dev\": \"vite\",\n    \"build\": \"tsc -b && vite build\",\n    \"preview\": \"vite preview\"\n  },\n  \"dependencies\": {\n    \"react\": \"^18.3.1\",\n    \"react-dom\": \"^18.3.1\"\n  },\n  \"devDependencies\": {\n    \"@types/react\": \"^18.3.3\",\n    \"@types/react-dom\": \"^18.3.0\",\n    \"@vitejs/plugin-react\": \"^4.3.1\",\n    \"typescript\": \"^5.5.3\",\n    \"vite\": \"^5.4.0\"\n  }\n}\n"))
+}
+
+priv fn web_react_app_asset_3() -> modelhike.EmbeddedAsset {
+    modelhike.EmbeddedAsset.new("_root_/src/index.css", 420u32, "474f8d1172e67428011735e107f83a165c4916af281b1c274e66d25f8dac05e6", modelhike.AssetContent.text("body {\n  margin: 0;\n  font-family: system-ui, sans-serif;\n  background: #f8fafc;\n  color: #0f172a;\n}\n\n.app {\n  max-width: 960px;\n  margin: 0 auto;\n  padding: 24px;\n}\n\n.view {\n  background: white;\n  border: 1px solid #e2e8f0;\n  border-radius: 8px;\n  padding: 16px 20px;\n  margin-bottom: 20px;\n}\n\n.view fieldset {\n  border: 1px solid #e2e8f0;\n  border-radius: 6px;\n  margin-bottom: 12px;\n}\n\n.view label {\n  display: block;\n  margin: 8px 0;\n  font-size: 14px;\n}\n\n.view input {\n  display: block;\n  margin-top: 4px;\n  padding: 6px 8px;\n  border: 1px solid #cbd5e1;\n  border-radius: 4px;\n  width: 100%;\n  box-sizing: border-box;\n}\n\n.actions {\n  display: flex;\n  gap: 8px;\n  margin-top: 12px;\n}\n\n.actions button {\n  padding: 6px 14px;\n  border: none;\n  border-radius: 4px;\n  background: #6366f1;\n  color: white;\n  cursor: pointer;\n}\n"))
+}
+
+priv fn web_react_app_asset_4() -> modelhike.EmbeddedAsset {
+    modelhike.EmbeddedAsset.new("_root_/src/vite-env.d.ts", 420u32, "65996936fbb042915f7b74a200fcdde7e410f32a669b1ab9597cfaa4b0faddb5", modelhike.AssetContent.text("/// <reference types=\"vite/client\" />\n"))
+}
+
+priv fn web_react_app_asset_5() -> modelhike.EmbeddedAsset {
+    modelhike.EmbeddedAsset.new("_root_/tsconfig.json", 420u32, "6a776ebe81f4f58264b2085b9684feb4e7564259b8826b29f0e886df9802db3a", modelhike.AssetContent.text("{\n  \"compilerOptions\": {\n    \"target\": \"ES2020\",\n    \"useDefineForClassFields\": true,\n    \"lib\": [\"ES2020\", \"DOM\", \"DOM.Iterable\"],\n    \"module\": \"ESNext\",\n    \"skipLibCheck\": true,\n    \"moduleResolution\": \"bundler\",\n    \"resolveJsonModule\": true,\n    \"isolatedModules\": true,\n    \"noEmit\": true,\n    \"jsx\": \"react-jsx\",\n    \"strict\": true\n  },\n  \"include\": [\"src\"]\n}\n"))
+}
+
+priv fn web_react_app_asset_6() -> modelhike.EmbeddedAsset {
+    modelhike.EmbeddedAsset.new("_root_/vite.config.ts", 420u32, "0709465427668ae85ef999f63762d7a06fd92962363fe8cc142ad656d3548115", modelhike.AssetContent.text("import { defineConfig } from 'vite';\nimport react from '@vitejs/plugin-react';\n\nexport default defineConfig({\n  plugins: [react()],\n});\n"))
+}
+
+priv fn web_react_app_asset_7() -> modelhike.EmbeddedAsset {
+    modelhike.EmbeddedAsset.new("app.tsx.teso", 420u32, "3e9673cc2fbb8ea3ffeb56769e1023ceee938a51d7f424be35ac5cfec5a9401a", modelhike.AssetContent.text("import React from 'react';\n: for module in @container.modules\n: for view in module.ui-views\nimport { {{view.name}} } from './components/{{view.name}}';\n: end-for\n: end-for\n\nexport function App() {\n  return (\n    <main className=\"app\">\n      <h1>{{Product-name}}</h1>\n: for module in @container.modules\n: for view in module.ui-views\n      <{{view.name}} />\n: end-for\n: end-for\n    </main>\n  );\n}\n"))
+}
+
+priv fn web_react_app_asset_8() -> modelhike.EmbeddedAsset {
+    modelhike.EmbeddedAsset.new("entity.type.teso", 420u32, "8a744dfc71787a8573088372f3236e5a1c1006c8444d89b875aed488a5fd0f02", modelhike.AssetContent.text("export interface {{entity.name}} {\n: for property in entity.properties\n: if property.is-array\n  {{property.name}}: {{property | typename}}[];\n: else\n  {{property.name}}: {{property | typename}};\n: end-if\n: end-for\n}\n"))
+}
+
+priv fn web_react_app_asset_9() -> modelhike.EmbeddedAsset {
+    modelhike.EmbeddedAsset.new("main.ss", 420u32, "a1d2eae4687cbe5bce5c074937ca800d50f80c72ba01fa092161b0d15db6327a", modelhike.AssetContent.text("-----\nProduct-name : Example App\nsymbols-to-load : typescript\n-----\n\nannounce \"Generating React App UI ...\"\n\nrender-folder \"_root_\" to \"/\"\n\nset working_dir = \"/src/types\"\n\nfor module in @container.modules\nfor entity in module.entities-and-dtos\nset-str file_name\n> {{entity.name}}.ts\nend-set\nrender-file \"entity.type\" as file_name\nend-for\nend-for\n\nset working_dir = \"/src/data\"\n\nrender-file \"mock.data\" as \"mockData.ts\"\n\nset working_dir = \"/src/services\"\n\nfor module in @container.modules\nfor service in module.services\nset-str file_name\n> {{service.name}}.ts\nend-set\nrender-file \"service.functions\" as file_name\nend-for\nend-for\n\nset working_dir = \"/src/components\"\n\nfor module in @container.modules\nfor view in module.ui-views\nset-str file_name\n> {{view.name}}.tsx\nend-set\nrender-file \"ui.component\" as file_name\nend-for\nend-for\n\nset working_dir = \"/src\"\n\nrender-file \"app.tsx\" as \"App.tsx\"\nrender-file \"main.tsx\" as \"main.tsx\"\n"))
+}
+
+priv fn web_react_app_asset_10() -> modelhike.EmbeddedAsset {
+    modelhike.EmbeddedAsset.new("main.tsx.teso", 420u32, "e1c05d6a3ca205280b1e6a33ffeed3e62d32ff3baa1b371e943bcea0469d158d", modelhike.AssetContent.text("import React from 'react';\nimport ReactDOM from 'react-dom/client';\nimport { App } from './App';\nimport './index.css';\n\nReactDOM.createRoot(document.getElementById('root')!).render(\n  <React.StrictMode>\n    <App />\n  </React.StrictMode>,\n);\n"))
+}
+
+priv fn web_react_app_asset_11() -> modelhike.EmbeddedAsset {
+    modelhike.EmbeddedAsset.new("mock.data.teso", 420u32, "820a2e3f05d7e7ad0f2dedf91b98aaaf3ee803a178316bc4ca1f1ab7e8935354", modelhike.AssetContent.text(": for module in @container.modules\n: for entity in module.entities-and-dtos\nimport type { {{entity.name}} } from '../types/{{entity.name}}';\n: end-for\n: end-for\n:\n: for module in @container.modules\n: for entity in module.entities-and-dtos\nexport const {{entity.name | lowercase + plural}}: {{entity.name}}[] = [\n  {\n: for property in entity.properties\n    {{property.name}}:{{property | sample-value}},\n: end-for\n  },\n  {\n: for property in entity.properties\n    {{property.name}}:{{property | sample-value}},\n: end-for\n  },\n  {\n: for property in entity.properties\n    {{property.name}}:{{property | sample-value}},\n: end-for\n  },\n];\n:\n: end-for\n: end-for\n"))
+}
+
+priv fn web_react_app_asset_12() -> modelhike.EmbeddedAsset {
+    modelhike.EmbeddedAsset.new("react.common.functions.teso", 420u32, "ff7beecaa42e557d9945085a092b5e46f5ddff30273a6a15a0371f51203e7613", modelhike.AssetContent.text(": func renderMethod(method)\n: spaceless\nexport🔥function🔥{{method.name}}(\n: if method.has-parameters\n: for param in method.parameters\n{{param.name}}:🔥{{param.type | typename}}\n: if not @loop.last\n,🔥\n: end-if\n: end-for\n: end-if\n: if method.has-return-type\n):🔥{{method.return-type | typename}}🔥{\n: else\n):🔥void🔥{\n: end-if\n: end-spaceless\n:\n: if method.has-logic\n: set pipe_chain = \"\"\n: for line in method.logic-lines\n: if line.is-close\n: if line.closing-kind in [\"if\", \"elseif\", \"else\", \"for\", \"while\", \"try\", \"catch\", \"finally\", \"switch\", \"case\", \"default\"]\n{{line.indent}}}\n: else-if line.closing-kind in [\"pipe\", \"filter\", \"select\", \"map\", \"reduce\", \"let\"]\n// Functional pipeline stages (PIPE/FILTER/MAP/REDUCE/LET) have no real closing\n// brace -- they're rendered as a chained expression when LET closes the chain\n// (see below), so their close rows are intentionally silent.\n: else\n{{line.indent}}// TODO: close {{line.closing-kind}}\n: end-if\n: else-if line.kind == \"pipe\"\n: set pipe_chain = line.expression\n: else-if line.kind == \"filter\"\n: set pipe_stage = line.lambda-body | replace(\" AND \", \" && \") + replace(\" OR \", \" || \")\n: set-str pipe_chain\n{{pipe_chain}}.filter(({{line.lambda-param}}) => {{pipe_stage}})\n: end-set\n: else-if line.kind == \"map\"\n: set pipe_stage = line.lambda-body | replace(\" AND \", \" && \") + replace(\" OR \", \" || \")\n: set-str pipe_chain\n{{pipe_chain}}.map(({{line.lambda-param}}) => {{pipe_stage}})\n: end-set\n: else-if line.kind == \"select\"\n: set pipe_stage = line.lambda-body | replace(\" AND \", \" && \") + replace(\" OR \", \" || \")\n: set-str pipe_chain\n{{pipe_chain}}.map(({{line.lambda-param}}) => {{pipe_stage}})\n: end-set\n: else-if line.kind == \"reduce\"\n: set pipe_stage = line.reduce-expression | replace(\" AND \", \" && \") + replace(\" OR \", \" || \")\n: set-str pipe_chain\n{{pipe_chain}}.reduce(({{line.reduce-accumulator}}, {{line.reduce-item}}) => {{pipe_stage}}, {{line.reduce-initial}})\n: end-set\n: else-if line.kind == \"let\"\n: if line.expression == \"_\"\n{{line.indent}}const {{line.let-name}} = {{pipe_chain}};\n: else\n{{line.indent}}const {{line.let-name}} = {{line.expression | replace(\" AND \", \" && \") + replace(\" OR \", \" || \")}};\n: end-if\n: else-if line.kind == \"if\"\n{{line.indent}}if ({{line.condition | replace(\" AND \", \" && \") + replace(\" OR \", \" || \")}}) {\n: else-if line.kind == \"elseif\"\n{{line.indent}}} else if ({{line.condition | replace(\" AND \", \" && \") + replace(\" OR \", \" || \")}}) {\n: else-if line.kind == \"else\"\n{{line.indent}}} else {\n: else-if line.kind == \"for\"\n{{line.indent}}for (const {{line.for-item}} of {{line.for-collection}}) {\n: else-if line.kind == \"while\"\n{{line.indent}}while ({{line.condition | replace(\" AND \", \" && \") + replace(\" OR \", \" || \")}}) {\n: else-if line.kind == \"return\"\n: if line.expression\n{{line.indent}}return {{line.expression | replace(\" AND \", \" && \") + replace(\" OR \", \" || \")}};\n: else\n{{line.indent}}return;\n: end-if\n: else-if line.kind == \"assign\"\n{{line.indent}}{{line.assign-lhs}} = {{line.assign-rhs | replace(\" AND \", \" && \") + replace(\" OR \", \" || \")}};\n: else-if line.kind == \"call\"\n{{line.indent}}{{line.call-expression}};\n: else-if line.kind == \"try\"\n{{line.indent}}try {\n: else-if line.kind == \"catch\"\n: if line.catch-type\n{{line.indent}}} catch ({{line.catch-variable}}: {{line.catch-type}}) {\n: else\n{{line.indent}}} catch ({{line.catch-variable}}) {\n: end-if\n: else-if line.kind == \"finally\"\n{{line.indent}}} finally {\n: else-if line.kind == \"throw\"\n{{line.indent}}throw {{line.expression}};\n: else-if line.kind == \"switch\"\n{{line.indent}}switch ({{line.switch-subject}}) {\n: else-if line.kind == \"case\"\n{{line.indent}}case {{line.case-value}}:\n: else-if line.kind == \"default\"\n{{line.indent}}default:\n: else-if line.kind == \"break\"\n{{line.indent}}break;\n: else-if line.kind == \"continue\"\n{{line.indent}}continue;\n: else-if line.kind == \"expr\"\n{{line.indent}}{{line.expression}};\n: else-if line.kind == \"raw\"\n{{line.indent}}{{ \"// raw: \" }}{{line.expression}}\n: else-if line.kind == \"note\"\n{{line.indent}}{{ \"// note: \" }}{{line.expression}}\n: else-if line.kind == \"needs-review\"\n{{line.indent}}{{ \"// NEEDS REVIEW: \" }}{{line.expression}}\n: else\n: if line.is-open\n{{line.indent}}{{ \"// TODO: \" }}{{line.kind}} {{line.expression}} {\n: else-if line.is-leaf\n{{line.indent}}{{ \"// TODO: \" }}{{line.kind}}: {{line.expression}}\n: else\n{{line.indent}}{{ \"// TODO: \" }}{{line.kind}} {{line.expression}}\n: end-if\n: end-if\n: end-for\n: else\n{{ \"  // TODO: implement\" }}\n: end-if\n}\n: end-func\n"))
+}
+
+priv fn web_react_app_asset_13() -> modelhike.EmbeddedAsset {
+    modelhike.EmbeddedAsset.new("react.imports.teso", 420u32, "fbe44432604f352b65471936429ccb7fde591f81831333cc068872baf3a80373", modelhike.AssetContent.text(": import-file \"react.common.functions\"\n"))
+}
+
+priv fn web_react_app_asset_14() -> modelhike.EmbeddedAsset {
+    modelhike.EmbeddedAsset.new("service.functions.teso", 420u32, "b81df6f07b15a20a9e4157e5335811daac60482f6be251ac93bac3e8053c7e23", modelhike.AssetContent.text(": import-file \"react.imports\"\n{{ \"// \" }}{{service.name}}\n: for entity in module.entities-and-dtos\nimport type { {{entity.name}} } from '../types/{{entity.name}}';\n: end-for\n: set-str importList\n: spaceless\n: for entity in module.entities-and-dtos\n{{entity.name | lowercase + plural}}\n: if not @loop.last\n,🔥\n: end-if\n: end-for\n: end-spaceless\n: end-set\nimport { {{importList}} } from '../data/mockData';\n:\n: for method in service.methods\n: call renderMethod(method : method)\n\n: end-for\n"))
+}
+
+priv fn web_react_app_asset_15() -> modelhike.EmbeddedAsset {
+    modelhike.EmbeddedAsset.new("ui.component.teso", 420u32, "dc56f1a973a82aa4b272eceec92bb75ad11dd141838ccfd2e0b7f1e10fbf1078", modelhike.AssetContent.text("import React from 'react';\n\nexport function {{view.name}}() {\n: for action in view.actions\n  function handle_{{action.trigger | replace(\" \", \"_\")}}() {\n: for line in action.lines\n    // TODO: implement action line: {{line}}\n: end-for\n  }\n\n: end-for\n  return (\n    <section className=\"view {{view.name}}\">\n      <h2>{{view.title}}</h2>\n: if view.has-description\n      <p className=\"view-description\">{{view.description}}</p>\n: end-if\n: for section in view.sections\n      <fieldset>\n        <legend>{{section.name}}</legend>\n: for control in section.controls\n: if control.type-name == \"Boolean\"\n        <label>\n          <input type=\"checkbox\" name=\"{{control.name}}\" />\n          {{control.name}}\n        </label>\n: else-if control.type-name in [\"DateTime\", \"Date\"]\n        <label>\n          {{control.name}}\n          <input type=\"date\" name=\"{{control.name}}\" />\n        </label>\n: else-if control.type-name in [\"Int\", \"Float\", \"Number\"]\n        <label>\n          {{control.name}}\n          <input type=\"number\" name=\"{{control.name}}\" />\n        </label>\n: else\n        <label>\n          {{control.name}}\n          <input type=\"text\" name=\"{{control.name}}\" />\n        </label>\n: end-if\n: end-for\n      </fieldset>\n: end-for\n: if view.has-bindings\n      <fieldset>\n: for control in view.bindings\n: if control.type-name == \"Boolean\"\n        <label>\n          <input type=\"checkbox\" name=\"{{control.name}}\" />\n          {{control.name}}\n        </label>\n: else-if control.type-name in [\"DateTime\", \"Date\"]\n        <label>\n          {{control.name}}\n          <input type=\"date\" name=\"{{control.name}}\" />\n        </label>\n: else-if control.type-name in [\"Int\", \"Float\", \"Number\"]\n        <label>\n          {{control.name}}\n          <input type=\"number\" name=\"{{control.name}}\" />\n        </label>\n: else\n        <label>\n          {{control.name}}\n          <input type=\"text\" name=\"{{control.name}}\" />\n        </label>\n: end-if\n: end-for\n      </fieldset>\n: end-if\n: if view.has-actions\n      <div className=\"actions\">\n: for action in view.actions\n        <button type=\"button\" onClick={handle_{{action.trigger | replace(\" \", \"_\")}}}>{{action.trigger}}</button>\n: end-for\n      </div>\n: end-if\n    </section>\n  );\n}\n"))
+}
+
+pub fn embedded_web_react_app() -> modelhike.BlueprintAssetBundle {
+    let assets = Vec.new<modelhike.EmbeddedAsset>()
+    assets.push(web_react_app_asset_0())
+    assets.push(web_react_app_asset_1())
+    assets.push(web_react_app_asset_2())
+    assets.push(web_react_app_asset_3())
+    assets.push(web_react_app_asset_4())
+    assets.push(web_react_app_asset_5())
+    assets.push(web_react_app_asset_6())
+    assets.push(web_react_app_asset_7())
+    assets.push(web_react_app_asset_8())
+    assets.push(web_react_app_asset_9())
+    assets.push(web_react_app_asset_10())
+    assets.push(web_react_app_asset_11())
+    assets.push(web_react_app_asset_12())
+    assets.push(web_react_app_asset_13())
+    assets.push(web_react_app_asset_14())
+    assets.push(web_react_app_asset_15())
+    modelhike.BlueprintAssetBundle.new("web-react-app", assets)
+}

@@ -1,0 +1,50 @@
+package {{entity_pkg_name}}.model;
+:
+import org.springframework.data.mongodb.repository.ReactiveMongoRepository;
+import org.springframework.stereotype.Repository;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+import java.util.Date;
+import java.util.ArrayList;
+:
+@Repository
+public interface {{entity.name}}Repository extends ReactiveMongoRepository<{{entity.name}}, String> {
+
+: for api in apis
+: if api.is-list-by-custom-props
+
+: set-str propsConcat
+: spaceless
+: for property in api.properties-involved
+{{property.name | upperFirst}}
+: if not @loop.last
+    : if api.is-and-condition-for-properties-involved
+    And
+    : else
+    Or
+    : end-if
+: end-if
+: end-for
+: end-spaceless
+: end-set
+
+: set-str argsWithType
+: spaceless
+: for property in api.properties-involved
+: if property.is-array
+    ArrayList<{{property | typename}}>🔥{{property.name}}
+: else
+    {{property | typename}}🔥{{property.name}}
+: end-if
+    : if not @loop.last
+    ,🔥
+    : end-if
+: end-for
+: end-spaceless
+: end-set
+
+    Flux<{{entity.name}}> findBy{{propsConcat}}({{argsWithType}});
+
+: end-if
+: end-for
+}

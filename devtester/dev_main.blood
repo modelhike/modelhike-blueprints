@@ -1,0 +1,141 @@
+namespace modelhike_blueprints
+
+// Local dev runner for the `modelhike-blueprints` package — runs codegen
+// locally against the inline Registry model as a dry-run preview by default,
+// persisting only with `--output`.
+
+pub struct BlueprintsSmokeReport {
+    pub blueprint: str,
+    pub files: u64,
+    pub bytes: u64,
+    pub diagnostics: u64,
+    pub errors: u64,
+}
+
+@derive(Copy)
+pub struct BlueprintsDevTester {}
+
+/// Renders the first container of the loaded model against one blueprint in
+/// dry-run mode (nothing is persisted).
+pub fn BlueprintsDevTester.render_dry_run(move input: modelhike.LoadedInput, bundle: modelhike.BlueprintAssetBundle) -> BlueprintsSmokeReport {
+    let ms = modelhike.PassDownAndProcessAnnotationsPass.run(move modelhike.HydrateModelsPass.hydrate(move modelhike.ModelFileParser.parse_loaded(move input)))
+    let report = BlueprintsSmokeReport { blueprint: bundle.name.clone(), files: 0, bytes: 0, diagnostics: 0, errors: 0 }
+    if ms.containers.is_empty() {
+        report.errors = 1
+        return report
+    }
+    let plan = modelhike.GenerateCodePass.render_container(ms, modelhike.ContainerId.new(0u64), bundle)
+    report.files = plan.artifacts.len()
+    for artifact in plan.artifacts {
+        match artifact.content {
+            .Text(t) => { report.bytes += t.len() },
+            .Binary(b) => { report.bytes += b.len() },
+        }
+    }
+    report.diagnostics = plan.diagnostics.len()
+    for diagnostic in plan.diagnostics {
+        if diagnostic.severity is .Error { report.errors += 1 }
+    }
+    report
+}
+
+/// Renders the first container and persists it under `output_root` through
+/// the safe `Publisher` (atomic, path-validated).
+pub fn BlueprintsDevTester.render_persist(move input: modelhike.LoadedInput, bundle: modelhike.BlueprintAssetBundle, output_root: str) -> BlueprintsSmokeReport needs { std.sys.Fs } {
+    let ms = modelhike.PassDownAndProcessAnnotationsPass.run(move modelhike.HydrateModelsPass.hydrate(move modelhike.ModelFileParser.parse_loaded(move input)))
+    let report = BlueprintsSmokeReport { blueprint: bundle.name.clone(), files: 0, bytes: 0, diagnostics: 0, errors: 0 }
+    if ms.containers.is_empty() {
+        report.errors = 1
+        return report
+    }
+    let plan = modelhike.GenerateCodePass.render_container(ms, modelhike.ContainerId.new(0u64), bundle)
+    report.files = plan.artifacts.len()
+    report.diagnostics = plan.diagnostics.len()
+    for diagnostic in plan.diagnostics {
+        if diagnostic.severity is .Error { report.errors += 1 }
+    }
+    let publisher = modelhike.Publisher.new(output_root, false)
+    let publish_failed = try {
+        let _ = publisher.publish(plan)?
+        false
+    } catch {
+        modelhike.PublishError.InvalidPath(_) | modelhike.PublishError.IoFailure(_) => true,
+    }
+    if publish_failed { report.errors += 1 }
+    report
+}
+
+pub fn BlueprintsSmokeReport.format_human(r: BlueprintsSmokeReport) -> str {
+    let out = std.text.Builder.new()
+    out.push_str("${r.blueprint}: ${r.files} files, ${r.bytes} bytes, ${r.diagnostics} diagnostics")
+    if r.errors > 0 { out.push_str(" (${r.errors} errors)") }
+    out.push_str("\n")
+    out.finish()
+}
+
+priv fn bpdev_option(args: Vec<str>, name: str) -> Option<str> {
+    let i: u64 = 0
+    while i + 1 < args.len() {
+        if args[i] == name { return .Some(args[i + 1].clone()) }
+        i += 1
+    }
+    .None
+}
+
+priv fn bpdev_load_input(args: Vec<str>) -> modelhike.LoadedInput needs { std.sys.Fs, std.os.Libc } {
+    if bpdev_option(args, "--input") is .Some(path) {
+        let text = try { std.sys.Fs.read_text(path)? } catch {
+            std.sys.IoError { .. } | std.Malformed { .. } => {
+                bpdev_errprint("devtester: cannot read input file")
+                return modelhike.InlineModelLoader.single("input.modelhike", "").load()
+            },
+        }
+        return modelhike.InlineModelLoader.single("input.modelhike", text).load()
+    }
+    modelhike.CoreDevTester.inline_registry_model()
+}
+
+priv fn bpdev_errprint(s: str) needs { std.os.Libc } {
+    let written = try {
+        std.os.eprint(s)?
+        std.os.eprint("\n")?
+        true
+    } catch {
+        std.os.Errno { .. } => false,
+    }
+    if !written { std.os.exit(1u8) }
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.os.Libc } {
+    let args = std.os.args()
+    let input = bpdev_load_input(args)
+    let finder = OfficialBlueprintFinder.new()
+    let requested = if bpdev_option(args, "--blueprint") is .Some(name) { name.clone() } else { "api-nestjs-monorepo" }
+    let names = if requested == "all" { finder.blueprints_available() } else { [requested].to_vec() }
+    let out = std.text.Builder.new()
+    out.push_str("modelhike-blueprints devtester (dry-run)\n")
+    let exit: u8 = 0
+    for name in names {
+        if finder.has_blueprint(name) && finder.bundle(name) is .Some(bundle) {
+            if bpdev_option(args, "--output") is .Some(dir) {
+                let outcome = BlueprintsDevTester.render_persist(input.clone(), bundle, dir)
+                out.push_str("${outcome.blueprint}: persisted to ${dir}\n")
+            } else {
+                let report = BlueprintsDevTester.render_dry_run(input.clone(), bundle)
+                out.push_str(BlueprintsSmokeReport.format_human(report))
+                if report.errors > 0 { exit = 2u8 }
+            }
+        } else {
+            out.push_str("${name}: blueprint not found\n")
+            exit = 1u8
+        }
+    }
+    let printed = try {
+        std.os.print(out.finish())?
+        true
+    } catch {
+        std.os.Errno { .. } => false,
+    }
+    if !printed { return 1u8 }
+    exit
+}

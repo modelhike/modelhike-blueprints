@@ -1,0 +1,93 @@
+: set entity_name = entity.name| lowercase + kebabcase
+: set randomID = @mock.object-id
+: set-str baseUrlString
+{{ "{" }}{baseurl}}
+: end-set // workaround: as escaping '{' is not supported #}
+@baseurl = http://localhost:{{module.port}}/api/v1/{{entity_name}}
+:
+: for api in apis
+
+: if api.is-create
+
+### Create
+POST {{baseUrlString}}
+Content-Type: application/json
+Authorization: Bearer TOKEN
+:
+{ {{ api.entity | sample-json }}
+}
+:
+: else-if api.is-update
+
+### Update by id
+PUT {{baseUrlString}}
+Content-Type: application/json
+Authorization: Bearer TOKEN
+:
+{
+    "_id": "{{randomID}}",{{api.entity | sample-json }}
+}
+:
+: else-if api.is-delete
+
+### Delete by id
+DELETE {{baseUrlString}}/{{randomID}}
+Authorization: Bearer TOKEN
+:
+: else-if api.is-get-by-id
+
+### Get by id
+GET {{baseUrlString}}/{{randomID}}
+Authorization: Bearer TOKEN
+:
+: else-if api.is-list
+
+  : set sample-query = api | sample-query
+  : if sample-query
+### Get All with filters
+GET {{baseUrlString}}?page=1&limit=10&{{sample-query}}
+Authorization: Bearer TOKEN
+:
+### Get All without filters
+GET {{baseUrlString}}?page=1&limit=10
+Authorization: Bearer TOKEN
+:
+    : else
+### Get All
+GET {{baseUrlString}}?page=1&limit=10
+Authorization: Bearer TOKEN
+:
+  : end-if
+
+: else-if api.is-list-by-custom-props
+
+: set-str listByRoute
+: spaceless
+by/
+: for property in api.properties-involved
+{{property.name | split-camel-to-kebabcase}}
+: if not @loop.last
+: if api.is-and-condition-for-properties-involved
+-and-
+: else
+-or-
+: end-if
+: end-if
+: end-for
+: end-spaceless
+: end-set
+
+: set-str listBySampleQuery
+: spaceless
+: for property in api.properties-involved
+&{{property.name}}=sample
+: end-for
+: end-spaceless
+: end-set
+
+### {{api.name}}
+GET {{baseUrlString}}/{{listByRoute}}?page=1&limit=10{{listBySampleQuery}}
+Authorization: Bearer TOKEN
+:
+: end-if
+: end-for // apis for loop

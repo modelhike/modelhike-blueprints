@@ -1,0 +1,65 @@
+: import-file "java.imports"
+package {{service_pkg_name}};
+:
+import lombok.Data;
+: if (service.has-db-logic) or (service.has-db-txn-logic) or (service.has-http-logic) or (service.has-ws-logic) or (service.has-grpc-logic)
+import org.springframework.beans.factory.annotation.Autowired;
+: end-if
+: if service.has-db-logic
+import org.springframework.r2dbc.core.DatabaseClient;
+import org.springframework.data.r2dbc.core.R2dbcEntityTemplate;
+: end-if
+: if service.has-db-txn-logic
+import org.springframework.transaction.ReactiveTransactionManager;
+: end-if
+: if service.has-http-logic
+import org.springframework.web.reactive.function.client.WebClient;
+: end-if
+: if service.has-ws-logic
+import org.springframework.web.reactive.socket.client.WebSocketClient;
+: end-if
+: if service.has-grpc-logic
+import io.grpc.ManagedChannel;
+: end-if
+import org.springframework.stereotype.Service;
+:
+@Service
+public class {{service.name}} {
+: if service.has-db-logic
+  @Autowired
+  private DatabaseClient databaseClient;
+  @Autowired
+  private R2dbcEntityTemplate r2dbcEntityTemplate;
+: end-if
+: if service.has-db-txn-logic
+  @Autowired
+  private ReactiveTransactionManager transactionManager;
+: end-if
+: if service.has-http-logic
+  @Autowired
+  private WebClient webClient;
+: end-if
+: if service.has-ws-logic
+  @Autowired(required = false)
+  private WebSocketClient webSocketClient;
+: end-if
+: if service.has-grpc-logic
+  @Autowired(required = false)
+  private ManagedChannel grpcManagedChannel;
+: end-if
+: for property in service.properties
+: if property.is-array
+  private ArrayList<{{property | typename}}> {{property.name}} = new ArrayList<>();
+: else
+  private {{property | typename}} {{property.name}};
+: end-if
+: end-for
+:
+: if service.has-methods
+:
+: for method in service.methods
+: call renderMethod(method : method)
+:
+: end-for
+: end-if
+}

@@ -1,0 +1,24 @@
+-----
+/include-if : module.has-mutation-apis
+-----
+
+package {{entity_pkg_name}}.model;
+:
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import lombok.Data;
+: if module_needs_types
+import {{module_pkg_name}}.types.*;
+: end-if
+
+:
+@Data
+public class {{entity.name}}Input {
+: for property in entity.properties
+: if property.is-array
+  private ArrayList<{{property | typename}}> {{property.name}} = new ArrayList<>();
+: else
+  private {{property | typename}} {{property.name}};
+: end-if
+: end-for
+}

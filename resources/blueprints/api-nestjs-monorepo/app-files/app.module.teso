@@ -1,0 +1,21 @@
+import { Module, Global } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { CacheModule } from '@nestjs/cache-manager';
+: for entity in module.entities
+import { {{entity.name}}Module } from './{{entity.folder_name}}/module';
+: end-for
+:
+const ENV = process.env.NODE_ENV;
+:
+@Global()
+@Module({
+  imports: [ConfigModule.forRoot({ envFilePath: !ENV ? '.env' : `.env.${ENV}` }),
+  : for entity in module.entities
+  {{entity.name}}Module,
+  : end-for
+  CacheModule.register({ isGlobal: true })
+],
+  controllers: [],
+  providers: [],
+})
+export class AppModule {}

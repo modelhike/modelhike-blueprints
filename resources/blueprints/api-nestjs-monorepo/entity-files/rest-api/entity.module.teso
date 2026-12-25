@@ -1,0 +1,21 @@
+: set entity_name = entity.name | lowercase
+import { Module } from '@nestjs/common';
+import { {{entity.name}}Controller } from './controller';
+import { CqrsModule } from '@nestjs/cqrs';
+: for api in apis
+import { {{api.cqrs-handler-name}} } from '{{api.cqrs-file-import-path}}';
+: end-for
+
+:
+@Module({
+  imports: [CqrsModule],
+  controllers: [{{entity.name}}Controller],
+  providers: [
+    : for api in apis
+    {{api.cqrs-handler-name}},
+    : end-for
+  ],
+})
+export class {{entity.name}}Module {
+:
+}

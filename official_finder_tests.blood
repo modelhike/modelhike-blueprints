@@ -1,0 +1,58 @@
+namespace modelhike_blueprints
+
+priv fn smoke_fixture_ms() -> modelhike.ModelSpace {
+    let source = "=== Commons ===\n\nReference\n=========\n* ref: String\n- type: String\n* display: String\n\n===\nAPIs #blueprint(api-nestjs-monorepo)\n====\n+ Billing\n+ Commons\n\n=== Billing ===\n\nCustomer\n========\n** id: ID\n* email: String\n* full Name: String\n- status: String\n\n# APIs [\"/customer\"]\n@ apis:: create, list, get-by-id, update, delete\n#\n"
+    let parsed = modelhike.ModelFileParser.parse("fixture.modelhike", source)
+    modelhike.PassDownAndProcessAnnotationsPass.run(move modelhike.HydrateModelsPass.hydrate(move parsed))
+}
+
+priv fn smoke_execute_blueprint(name: str) -> (modelhike.GenerationContext, modelhike.ModelSpace) {
+    let ms = smoke_fixture_ms()
+    let ctx = modelhike.GenerationContext.new()
+    let bundle = OfficialBlueprintFinder.new().bundle(name) ?? return (ctx, ms)
+    modelhike.prepare_blueprint_context(mut ctx, bundle)
+    ctx.set("@container", modelhike.TemplateValue.ContainerRef(modelhike.ContainerId.new(0)))
+    if ctx.blueprint_assets.get_cloned("main.ss") is .Some(main) && main.as_text() is .Some(script) {
+        let _ = modelhike.execute_script_source(script, ms, mut ctx)
+    }
+    (ctx, ms)
+}
+
+test "nestjs official blueprint main script smoke executes against arena model" {
+    let (ctx, _ms) = smoke_execute_blueprint("api-nestjs-monorepo")
+    assert std.text.join(ctx.diagnostics, "\n") == ""
+    assert ctx.artifacts.len() > 20
+    let paths = Vec.new<str>()
+    for artifact in ctx.artifacts {
+        assert !artifact.path.starts_with("/")
+        assert !artifact.path.contains("//")
+        paths.push(artifact.path.clone())
+    }
+    assert paths.contains("libs/domain-models/domain.entities.ts")
+    assert paths.contains("apps/billing/src/customer/crud/create.customer.ts")
+    assert paths.contains("apps/billing/src/customer/requests.http")
+    let found_requests = false
+    for artifact in ctx.artifacts {
+        if artifact.path == "apps/billing/src/customer/requests.http" && artifact.content is modelhike.AssetContent.Text(text) {
+            found_requests = true
+            assert text.contains("@baseurl = http://localhost:3001/api/v1/customer")
+            assert text.contains("POST {{baseurl}}")
+            assert !std.text.replace(text, "{{baseurl}}", "").contains("{{")
+            assert text.contains("\"email\": \"email 42\"")
+        }
+    }
+    assert found_requests
+}
+
+
+test "springboot official blueprint main script smoke executes include-for templates" {
+    let (ctx, _ms) = smoke_execute_blueprint("api-springboot-monorepo")
+    assert std.text.join(ctx.diagnostics, "\n") == ""
+    assert ctx.artifacts.len() > 15
+}
+
+test "react official blueprint main script smoke executes" {
+    let (ctx, _ms) = smoke_execute_blueprint("web-react-app")
+    assert std.text.join(ctx.diagnostics, "\n") == ""
+    assert ctx.artifacts.len() > 5
+}

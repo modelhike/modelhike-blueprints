@@ -1,0 +1,168 @@
+scalar DateTime
+:
+: if module.has-push-apis
+type Subscription {
+: for api in module.push-apis
+: if api.is-push-datalist
+  {{api.name}} : [{{api.return-type}}]
+: else
+  {{api.name}} : {{api.return-type}}
+: end-if
+: end-for // apis for loop
+}
+:
+: end-if
+
+: if module.has-mutation-apis
+type Mutation {
+: for api in module.mutation-apis
+: if api.is-create
+  {{api.name}}(input: {{api.input-type}}Input!): {{api.return-type}}
+
+: else-if api.is-update
+  {{api.name}}(input: {{api.input-type}}Input!): {{api.return-type}}
+
+: else-if api.is-delete
+  {{api.name}}(_id: ID!): Boolean
+
+: else-if api.is-mutation-by-custom-logic
+
+: set-str argsWithType
+: spaceless
+: for param in api.custom-params
+    {{param.name}}🔥:🔥{{param.type | graphql-typename}}
+    : if not @loop.last
+    ,🔥
+    : end-if
+: end-for
+: end-spaceless
+: end-set
+
+  {{api.name}}({{argsWithType}}) : {{api.return-type | graphql-typename}}
+
+: end-if
+: end-for // apis for loop
+}
+:
+: end-if
+
+: if module.has-query-apis
+type Query {
+: for api in module.query-apis
+
+: if api.is-get-by-id
+  {{api.name}}(_id: ID!) : {{api.return-type}}
+
+: else-if api.is-list
+  {{api.name}} : [{{api.return-type}}]
+
+: else-if api.is-list-by-custom-props
+
+: set-str argsWithType
+: spaceless
+: for property in api.properties-involved
+    {{property.name}}🔥:🔥{{property | graphql-typename}}
+    : if not @loop.last
+    ,🔥
+    : end-if
+: end-for
+: end-spaceless
+: end-set
+
+  {{api.name}}({{argsWithType}}) : [{{api.return-type}}]
+
+: else-if api.is-get-by-custom-logic
+
+: set-str argsWithType
+: spaceless
+: for param in api.custom-params
+    {{param.name}}🔥:🔥{{param.type | graphql-typename}}
+    : if not @loop.last
+    ,🔥
+    : end-if
+: end-for
+: end-set
+
+  {{api.name}}({{argsWithType}}) : {{api.return-type}}
+
+: else-if api.is-list-by-custom-logic
+
+: set-str argsWithType
+: spaceless
+: for param in api.custom-params
+    {{param.name}}🔥:🔥{{param.type | graphql-typename}}
+    : if not @loop.last
+    ,🔥
+    : end-if
+: end-for
+: end-set
+
+  {{api.name}}({{argsWithType}}) : [{{api.return-type}}]
+
+: end-if
+: end-for // apis for loop
+}
+:
+: end-if
+:
+: for entity in module.entities-and-dtos
+type {{entity.name}} {
+: for property in entity.properties
+    : if property.is-required
+ {{property.name}}: {{property | graphql-typename}}!
+    : else
+ {{property.name}}: {{property | graphql-typename}}
+    : end-if
+: end-for
+}
+:
+: if module.has-mutation-apis
+input {{entity.name}}Input {
+: for property in entity.properties
+: set-str suffix
+  : spaceless
+  : if property.is-object
+Input
+  : end-if
+  : if property.is-required
+!
+  : end-if
+  : end-spaceless
+: end-set
+ {{property.name}}: {{property | graphql-typename}}{{suffix}}
+: end-for
+}
+:
+: end-if
+: end-for //entity for loop
+:
+: for embedded-type in module.embedded-types
+type {{embedded-type.name}} {
+: for property in embedded-type.properties
+    : if property.is-required
+ {{property.name}}: {{property | graphql-typename}}!
+    : else
+ {{property.name}}: {{property | graphql-typename}}
+    : end-if
+: end-for
+}
+:
+: if module.has-mutation-apis
+input {{embedded-type.name}}Input {
+: for property in embedded-type.properties
+: set-str suffix
+  : spaceless
+  : if property.is-object
+Input
+  : end-if
+  : if property.is-required
+!
+  : end-if
+  : end-spaceless
+: end-set
+ {{property.name}}: {{property | graphql-typename}}{{suffix}}
+: end-for
+}
+:
+: end-if
+: end-for // embedded type for loop

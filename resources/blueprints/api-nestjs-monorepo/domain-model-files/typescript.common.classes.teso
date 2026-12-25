@@ -1,0 +1,13 @@
+: for common in @container.commons
+// {{ common.name }}
+: for type in common.types
+export class {{type.name}} {
+: for property in type.properties
+ {{property.name}}!: {{property | typename}};
+: end-for
+}
+:
+: end-for
+
+: end-for
+export {};

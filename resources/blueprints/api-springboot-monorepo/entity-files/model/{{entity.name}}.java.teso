@@ -1,0 +1,96 @@
+: import-file "java.imports"
+: set dbCollection = entity.name | split-camel-to-kebabcase + plural
+: set hasIdentity = false
+: for property in entity.properties
+: if property.is-id
+: set hasIdentity = true
+: end-if
+: end-for
+package {{entity_pkg_name}}.model;
+:
+import org.springframework.data.mongodb.core.mapping.Document;
+: if hasIdentity
+import org.springframework.data.annotation.Id;
+: end-if
+import java.util.Date;
+import java.util.ArrayList;
+import lombok.Data;
+: if (entity.has-db-logic) or (entity.has-db-txn-logic) or (entity.has-http-logic) or (entity.has-ws-logic) or (entity.has-grpc-logic)
+import org.springframework.beans.factory.annotation.Autowired;
+: end-if
+: if entity.has-db-logic
+import org.springframework.r2dbc.core.DatabaseClient;
+import org.springframework.data.r2dbc.core.R2dbcEntityTemplate;
+: end-if
+: if entity.has-db-txn-logic
+import org.springframework.transaction.ReactiveTransactionManager;
+: end-if
+: if entity.has-http-logic
+import org.springframework.web.reactive.function.client.WebClient;
+: end-if
+: if entity.has-ws-logic
+import org.springframework.web.reactive.socket.client.WebSocketClient;
+: end-if
+: if entity.has-grpc-logic
+import io.grpc.ManagedChannel;
+: end-if
+: if module_needs_types
+import {{module_pkg_name}}.types.*;
+: end-if
+
+:
+@Data
+@Document(collection = "{{dbCollection}}")
+public class {{entity.name}} {
+: if entity.has-db-logic
+  @Autowired
+  private DatabaseClient databaseClient;
+  @Autowired
+  private R2dbcEntityTemplate r2dbcEntityTemplate;
+: end-if
+: if entity.has-db-txn-logic
+  @Autowired
+  private ReactiveTransactionManager transactionManager;
+: end-if
+: if entity.has-http-logic
+  @Autowired
+  private WebClient webClient;
+: end-if
+: if entity.has-ws-logic
+  @Autowired(required = false)
+  private WebSocketClient webSocketClient;
+: end-if
+: if entity.has-grpc-logic
+  @Autowired(required = false)
+  private ManagedChannel grpcManagedChannel;
+: end-if
+: for property in entity.properties
+: if property.is-array
+  private ArrayList<{{property | typename}}> {{property.name}} = new ArrayList<>();
+: else
+: if property.is-id
+  @Id
+: end-if
+  private {{property | typename}} {{property.name}};
+: end-if
+: end-for
+:
+: if entity.has-methods
+:
+: for method in entity.methods
+: call renderMethod(method : method)
+:
+: end-for
+: end-if
+:
+// : for property in entity.properties
+//   public {{property | typename}} {{property.name}}() {
+//     return _{{property.name}};
+//   }
+// :
+//   public void {{property.name}}({{property | typename}} _{{property.name}}) {
+//     this._{{property.name}} = _{{property.name}};
+//   }
+// :
+// : end-for
+}

@@ -1,0 +1,268 @@
+-----
+/include-if : entity.has-any-apis
+-----
+: set urlPath = entity.name | split-camel-to-kebabcase + plural
+package {{entity_pkg_name}};
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.annotation.PostConstruct;
+import reactor.core.publisher.*;
+import org.reactivestreams.Publisher;
+import java.util.Date;
+import java.util.ArrayList;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Bean;
+import org.springframework.graphql.data.method.annotation.Argument;
+import org.springframework.graphql.data.method.annotation.MutationMapping;
+import org.springframework.graphql.data.method.annotation.QueryMapping;
+import org.springframework.graphql.data.method.annotation.SubscriptionMapping;
+import org.springframework.stereotype.Controller;
+import {{entity_pkg_name}}.model.*;
+import {{entity_pkg_name}}.crud.*;
+:
+: set-str entityname_lower
+{{entity.name | lowercase}}
+: end-set
+
+@Controller
+public class {{entity.name}}Controller {
+
+  private static final Logger LOG = LoggerFactory.getLogger({{entity.name}}Controller.class);
+
+  @Autowired
+  ApplicationContext ctx;
+:
+  @Autowired
+  ObjectMapper mapper;
+:
+: if entity.has-push-apis
+  private FluxSink<{{entity.name}}> {{entityname_lower}}Stream;
+  private ConnectableFlux<{{entity.name}}> {{entityname_lower}}Publisher;
+:
+  @PostConstruct
+  public void initialize() {
+      Flux<{{entity.name}}> publisher = Flux.create(emitter -> {
+          {{entityname_lower}}Stream = emitter;
+      });
+      {{entityname_lower}}Publisher = publisher.publish();
+      {{entityname_lower}}Publisher.connect();
+  }
+:
+: end-if
+
+: for api in apis
+
+: if api.is-create
+  @MutationMapping("{{api.name}}")
+  public Mono<{{entity.name}}> create{{entity.name}}(@Argument("input") {{entity.name}}Input payload) {
+//      await {{entity.name}}Validator.validateForCreate(payload);
+
+      var entity = mapper.convertValue(payload, {{entity.name}}.class);
+      var cmd = ctx.getBean(Create{{entity.name}}Command.class);
+      var returnValue  =  cmd.run(Mono.just(entity));
+      {{entityname_lower}}Stream.next(entity);
+      return returnValue;
+  }
+:
+
+: else-if api.is-update
+  @MutationMapping("{{api.name}}")
+  public Mono<{{entity.name}}> update{{entity.name}}(@Argument("input") {{entity.name}}Input payload) {
+//      await {{entity.name}}Validator.validateForUpdate(payload);
+
+      var entity = mapper.convertValue(payload, {{entity.name}}.class);
+      var cmd = ctx.getBean(Update{{entity.name}}Command.class);
+      return cmd.run(Mono.just(entity));
+  }
+:
+
+: else-if api.is-delete
+  @MutationMapping("{{api.name}}")
+  public Mono<Void> delete{{entity.name}}(@Argument("_id") String id) {
+  //    if (!ObjectId.isValid(id)) {
+  //      return ExternalResponse.badRequest('Invalid Request!!');
+  //    }
+
+      var cmd = ctx.getBean(Delete{{entity.name}}Command.class);
+      return cmd.run(id);
+  }
+:
+
+: else-if api.is-get-by-id
+  @QueryMapping("{{api.name}}")
+  public Mono<{{entity.name}}> get{{entity.name}}ById(@Argument("_id") String id) {
+//      if (!ObjectId.isValid(id)) {
+//        return ExternalResponse.badRequest('Invalid Request!!');
+//      }
+
+      var cmd = ctx.getBean(Get{{entity.name}}ByIdQuery.class);
+      return cmd.run(id);
+  }
+:
+
+: else-if api.is-list
+
+  @QueryMapping("{{api.name}}")
+  public Flux<{{entity.name}}> list{{entity.name | plural}}() {
+//      if (!ObjectId.isValid(id)) {
+//        return ExternalResponse.badRequest('Invalid Request!!');
+//      }
+
+      var cmd = ctx.getBean(List{{entity.name | plural}}Query.class);
+      return cmd.run();
+
+  }
+:
+: else-if api.is-list-by-custom-props
+
+: set-str argsWithType
+: spaceless
+: for property in api.properties-involved
+: if property.is-array
+    @Argument🔥 ArrayList<{{property | typename}}>🔥{{property.name}}
+: else
+    @Argument🔥{{property | typename}}🔥{{property.name}}
+: end-if
+    : if not @loop.last
+    ,🔥
+    : end-if
+: end-for
+: end-spaceless
+: end-set
+
+: set-str argsWithoutType
+: spaceless
+: for property in api.properties-involved
+{{property.name}}
+    : if not @loop.last
+    ,🔥
+    : end-if
+
+: end-for
+: end-spaceless
+: end-set
+
+  @QueryMapping("{{api.name | lowerFirst}}")
+  public Flux<{{entity.name}}> {{api.name | lowerFirst}}({{argsWithType}}) {
+//      if (!ObjectId.isValid(id)) {
+//        return ExternalResponse.badRequest('Invalid Request!!');
+//      }
+
+      var cmd = ctx.getBean({{api.name}}Query.class);
+      return cmd.run({{argsWithoutType}});
+
+  }
+:
+: else-if api.is-push-data
+
+  @SubscriptionMapping
+  public ConnectableFlux<{{entity.name}}> {{entity.name | plural}}Subscription() {
+      return {{entityname_lower}}Publisher;
+  }
+:
+: else-if api.is-push-datalist
+
+  @SubscriptionMapping
+  public ConnectableFlux<{{entity.name}}> {{entity.name | plural}}Subscription() {
+      return {{entityname_lower}}Publisher;
+  }
+:
+: else-if api.is-get-by-custom-logic
+
+: set-str argsWithType
+: spaceless
+: for param in api.custom-params
+    @Argument🔥{{param.type | typename}}🔥{{param.name}}
+    : if not @loop.last
+    ,🔥
+    : end-if
+: end-for
+: end-spaceless
+: end-set
+
+: set-str argsWithoutType
+: spaceless
+: for param in api.custom-params
+{{param.name}}
+    : if not @loop.last
+    ,🔥
+    : end-if
+
+: end-for
+: end-spaceless
+: end-set
+
+  @QueryMapping("{{api.name}}")
+  public Mono<{{api.return-type | typename}}> {{api.name | lowerFirst}}({{argsWithType}}) {
+      var cmd = ctx.getBean({{api.name}}.class);
+      return cmd.run({{argsWithoutType}});
+  }
+:
+: else-if api.is-list-by-custom-logic
+
+: set-str argsWithType
+: spaceless
+: for param in api.custom-params
+    @Argument🔥{{param.type | typename}}🔥{{param.name}}
+    : if not @loop.last
+    ,🔥
+    : end-if
+: end-for
+: end-spaceless
+: end-set
+
+: set-str argsWithoutType
+: spaceless
+: for param in api.custom-params
+{{param.name}}
+    : if not @loop.last
+    ,🔥
+    : end-if
+
+: end-for
+: end-spaceless
+: end-set
+
+  @QueryMapping("{{api.name}}")
+  public Flux<{{api.return-type | typename}}> {{api.name | lowerFirst}}({{argsWithType}}) {
+      var cmd = ctx.getBean({{api.name}}.class);
+      return cmd.run({{argsWithoutType}});
+  }
+:
+: else-if api.is-mutation-by-custom-logic
+
+: set-str argsWithType
+: spaceless
+: for param in api.custom-params
+    @Argument🔥{{param.type | typename}}🔥{{param.name}}
+    : if not @loop.last
+    ,🔥
+    : end-if
+: end-for
+: end-spaceless
+: end-set
+
+: set-str argsWithoutType
+: spaceless
+: for param in api.custom-params
+{{param.name}}
+    : if not @loop.last
+    ,🔥
+    : end-if
+
+: end-for
+: end-spaceless
+: end-set
+
+  @MutationMapping("{{api.name}}")
+  public Mono<{{api.return-type | typename}}> {{api.name | lowerFirst}}({{argsWithType}}) {
+      var cmd = ctx.getBean({{api.name}}.class);
+      return cmd.run({{argsWithoutType}});
+  }
+:
+: end-if
+: end-for // apis for loop
+}

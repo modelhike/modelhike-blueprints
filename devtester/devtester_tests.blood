@@ -1,0 +1,15 @@
+namespace modelhike_blueprints
+
+test "blueprints devtester renders nestjs and react dry runs without errors" {
+    let finder = OfficialBlueprintFinder.new()
+    if finder.bundle("api-nestjs-monorepo") is .Some(bundle) {
+        let report = BlueprintsDevTester.render_dry_run(modelhike.CoreDevTester.inline_registry_model(), bundle)
+        assert report.files > 0
+        assert report.errors == 0
+    } else { assert false }
+    if finder.bundle("web-react-app") is .Some(bundle) {
+        let report = BlueprintsDevTester.render_dry_run(modelhike.CoreDevTester.inline_registry_model(), bundle)
+        assert report.files > 0
+        assert report.errors == 0
+    } else { assert false }
+}

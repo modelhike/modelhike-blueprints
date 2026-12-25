@@ -1,0 +1,81 @@
+: set dbCollection = entity.name | split-camel-to-kebabcase
+: set-str api.cqrs-name
+{{api.cqrs-classname}}
+: end-set
+: set-str api.cqrs-handler-name
+{{api.cqrs-classname}}Handler
+: end-set
+
+import { QueryHandler, IQueryHandler } from '@nestjs/cqrs';
+import { DBClient } from 'libs/db/db.client';
+import { InternalResponse } from 'libs/includes/internal.response';
+
+export class {{api.cqrs-classname}} {
+  constructor(
+    public readonly page: number,
+    public readonly limit: number,
+  : for property in api.properties-involved
+    public readonly {{property.name}}?: string,
+  : end-for
+  ) {}
+
+  async run(): Promise<InternalResponse> {
+    let response: InternalResponse;
+    const client = new DBClient();
+
+    try {
+      await client.connect('{{dbCollection}}');
+
+      const query: Map<string, any> = this.buildQuery();
+
+      response = await client.findAllByPage({ page: this.page, limit: this.limit, query: query });
+    } catch (error) {
+      response = InternalResponse.exception(error);
+    } finally {
+      await client.close();
+    }
+
+    return response;
+  }
+
+  private buildQuery(): Map<string, any> {
+    const query = new Map<string, any>();
+    const conditions: Record<string, any>[] = [];
+
+  : for property in api.properties-involved
+  : set propType = property | typename
+    if (this.{{property.name}} !== undefined && this.{{property.name}} !== '') {
+  : if propType == "number"
+      conditions.push({ {{property.name}}: Number(this.{{property.name}}) });
+  : else-if propType == "boolean"
+      conditions.push({ {{property.name}}: this.{{property.name}} === 'true' });
+  : else-if propType == "Date"
+      conditions.push({ {{property.name}}: new Date(this.{{property.name}}) });
+  : else
+      conditions.push({ {{property.name}}: this.{{property.name}} });
+  : end-if
+    }
+
+  : end-for
+  : if api.is-and-condition-for-properties-involved
+    conditions.forEach((condition) => Object.entries(condition).forEach(([key, value]) => query.set(key, value)));
+  : else
+    if (conditions.length) {
+      query.set('$or', conditions);
+    }
+  : end-if
+
+    return query;
+  }
+}
+
+@QueryHandler({{api.cqrs-classname}})
+export class {{api.cqrs-classname}}Handler implements IQueryHandler<{{api.cqrs-classname}}> {
+  async execute(query: {{api.cqrs-classname}}): Promise<InternalResponse> {
+    try {
+      return await query.run();
+    } catch (error: any) {
+      return InternalResponse.exception(error);
+    }
+  }
+}
