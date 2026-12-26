@@ -1,7 +1,7 @@
 namespace modelhike_blueprints.embedding
 
-// Deterministic generator for `embedded/*.blood`, `embedded/embedded_tests.blood`,
-// and `official_finder.blood` from the verbatim blueprint resources in
+// Deterministic generator for `src/embedded/*.blood`, `src/embedded/embedded_tests.blood`,
+// and `src/official_finder.blood` from the verbatim blueprint resources in
 // `resources/blueprints/` and the `blueprint_specs()` table. Run from the
 // modelhike-blueprints package directory:
 //
@@ -179,7 +179,7 @@ priv fn write_bundle(spec: BlueprintSpec, mut tests: std.text.Builder) -> u64 ne
     out.push_str(", assets)\n")
     out.push_str("}\n")
     let content = out.finish()
-    let target = std.path.join("embedded", "${spec.symbol}.blood")
+    let target = std.path.join("src/embedded", "${spec.symbol}.blood")
     std.sys.write_text(target, content)?
     std.os.print("generated ${target} assets=${files.len()} bytes=${content.len()}\n") ?? ()
     files.len()
@@ -229,16 +229,16 @@ priv fn write_finder() -> bool needs { std.sys.Fs, std.os.Libc } {
     out.push_str("}\n")
     let content = out.finish()
     let written = try {
-        std.sys.write_text("official_finder.blood", content)?
+        std.sys.write_text("src/official_finder.blood", content)?
         true
     } catch {
         std.sys.IoError { .. } => false,
     }
     if !written {
-        std.os.eprint("embed_blueprints: cannot write official_finder.blood\n") ?? ()
+        std.os.eprint("embed_blueprints: cannot write src/official_finder.blood\n") ?? ()
         return false
     }
-    std.os.print("generated official_finder.blood bytes=${content.len()}\n") ?? ()
+    std.os.print("generated src/official_finder.blood bytes=${content.len()}\n") ?? ()
     true
 }
 
@@ -287,7 +287,7 @@ pub fn main() -> u8 needs { std.sys.Fs, std.os.Libc } {
     }
     tests.push_str("}\n")
     let test_content = tests.finish()
-    let tests_target = "embedded/embedded_tests.blood"
+    let tests_target = "src/embedded/embedded_tests.blood"
     let written = try {
         std.sys.write_text(tests_target, test_content)?
         true

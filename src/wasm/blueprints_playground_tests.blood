@@ -1,0 +1,51 @@
+namespace modelhike_blueprints
+
+priv fn wasm_playground_helpdesk_model() -> str {
+    "===\nHelpDesk #blueprint(web-react-app)\n====\n+ Support\n\n=== Support ===\n\nRequester\n=========\n** id: ID\n* email: String\n- display Name: String\n\nTicket\n======\n** id: ID\n* title: String\n* requester: Reference@Requester\n- urgency: Int { urgency >= 0 }\n\n# APIs [\"/ticket\"]\n@ apis:: create, list, get-by-id\n#\n\nTicket Lifecycle\n>>>>>>>>>>>>>>>>\nstate OPEN\nstate IN_PROGRESS\nstate RESOLVED\n[*] --> OPEN\n\\__ OPEN -> IN_PROGRESS : start {urgency >= 0} [agent]\n\\__ IN_PROGRESS -> RESOLVED : resolve {urgency >= 0} [agent]\n"
+}
+
+test "blueprint wasm bridge exposes official bundles and metadata without content" {
+    let out = BlueprintsPlayground.handle("blueprint\n${wasm_playground_helpdesk_model()}")
+    assert out.contains("\"method\":\"blueprint\"")
+    assert out.contains("\"availableBlueprints\":[\"api-nestjs-monorepo\",\"api-springboot-monorepo\",\"web-react-app\"]")
+    assert out.contains("\"fileCount\":12")
+    assert out.contains("\"path\":\"HelpDesk/src/types/Ticket.ts\"")
+    assert !out.contains("\"content\":")
+}
+
+test "blueprint wasm bridge renders nestjs metadata" {
+    let nestjs = BlueprintsPlayground.handle("blueprint\nblueprint=api-nestjs-monorepo\n--model--\n${wasm_playground_helpdesk_model()}")
+    assert nestjs.contains("\"fileCount\":52")
+    assert nestjs.contains("\"path\":\"HelpDesk/apps/support/src/ticket/requests.http\"")
+}
+
+test "blueprint wasm bridge renders springboot metadata and binary metadata" {
+    let spring = BlueprintsPlayground.handle("blueprint\nblueprint=api-springboot-monorepo\n--model--\n${wasm_playground_helpdesk_model()}")
+    assert spring.contains("\"fileCount\":37")
+    assert spring.contains("\"path\":\"HelpDesk/base-services/support/resources/graphql/support.graphqls\"")
+    assert spring.contains("\"path\":\"HelpDesk/gradle/wrapper/gradle-wrapper.jar\"")
+    assert spring.contains("\"bytes\":60756")
+    assert spring.contains("\"encoding\":\"base64\"")
+    assert spring.contains("\"path\":\"HelpDesk/gradlew\"")
+    assert spring.contains("\"executable\":true")
+}
+
+test "blueprint wasm bridge fetches one selected file" {
+    let text = BlueprintsPlayground.handle("blueprint-file\nblueprint=web-react-app\nfile=HelpDesk/src/types/Ticket.ts\n--model--\n${wasm_playground_helpdesk_model()}")
+    assert text.contains("\"method\":\"blueprint-file\"")
+    assert text.contains("\"path\":\"HelpDesk/src/types/Ticket.ts\"")
+    assert text.contains("\"content\":")
+    assert text.contains("Partial<import('./Requester').Requester>")
+    let binary = BlueprintsPlayground.handle("blueprint-file\nblueprint=api-springboot-monorepo\nfile=HelpDesk/gradle/wrapper/gradle-wrapper.jar\n--model--\n${wasm_playground_helpdesk_model()}")
+    assert binary.contains("\"method\":\"blueprint-file\"")
+    assert binary.contains("\"encoding\":\"base64\"")
+    assert binary.contains("\"bytes\":60756")
+}
+
+test "blueprint wasm bridge reports unknown blueprints and missing files" {
+    let unknown = BlueprintsPlayground.handle("blueprint\nblueprint=missing\n--model--\n${wasm_playground_helpdesk_model()}")
+    assert unknown.contains("\"code\":\"E502\"")
+    assert unknown.contains("\"files\":[]")
+    let missing = BlueprintsPlayground.handle("blueprint-file\nblueprint=web-react-app\nfile=HelpDesk/nope.ts\n--model--\n${wasm_playground_helpdesk_model()}")
+    assert missing.contains("\"error\":\"file not found: HelpDesk/nope.ts\"")
+}

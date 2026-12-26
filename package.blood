@@ -3,7 +3,7 @@ Package {
     version: "0.2.0"
     toolchain: "0.0.22"
     entry: "modelhike_blueprints.main"
-    ffi: Ffi {}
+    ffi: Ffi { symbols: ["pg_*"] }
     deps: [
         Dep { name: "modelhike", source: .Git { url: "https://github.com/modelhike/modelhike.git", tag: "v0.2.0" }, caps: [.Env, .Fs, .Process], allow_ffi: true, allow_callbacks: ["pg_api_version", "pg_run"] }
     ]

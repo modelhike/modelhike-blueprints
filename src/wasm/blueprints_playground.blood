@@ -1,0 +1,48 @@
+namespace modelhike_blueprints
+
+// Full playground WASM entry: supplies the official embedded blueprints to
+// the playground bridge. This package owns the pg_* exports.
+
+@derive(Copy)
+pub struct BlueprintsPlayground {}
+
+pub fn blueprints_playground() {
+}
+
+pub fn BlueprintsPlayground.official_bundles() -> Vec<modelhike.BlueprintAssetBundle> {
+    let finder = OfficialBlueprintFinder.new()
+    let out = Vec.new<modelhike.BlueprintAssetBundle>()
+    for name in finder.blueprints_available() {
+        if finder.bundle(name) is .Some(bundle) { out.push(move bundle) }
+    }
+    out
+}
+
+priv fn BlueprintsPlayground.is_blueprint_method(input: str) -> bool {
+    let first = (try input.split_once("\n")).ok()
+    let method = if first is .Some(parts) { parts.before.clone() } else { input.clone() }
+    method == "blueprint" || method == "blueprint-file"
+}
+
+pub fn BlueprintsPlayground.handle(input: str) -> str {
+    if BlueprintsPlayground.is_blueprint_method(input) {
+        Playground.handle_with_blueprints(input, BlueprintsPlayground.official_bundles())
+    } else {
+        Playground.handle(input)
+    }
+}
+
+@export("pg_run")
+pub fn pg_run_export(input: [u8], mut out: [u8]) -> u32 {
+    let text = std.bytes.Bytes.from_vec(input.to_vec()).into_str_lossy()
+    if BlueprintsPlayground.is_blueprint_method(text) {
+        Playground.wasm_run_with_blueprints(input, mut out, BlueprintsPlayground.official_bundles())
+    } else {
+        Playground.wasm_run(input, mut out)
+    }
+}
+
+@export("pg_api_version")
+pub fn pg_api_version_export() -> u32 {
+    1u32
+}
