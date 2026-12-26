@@ -85,6 +85,6 @@ The exact counts are pinned by generated tests. Intentional resource changes req
 ## Integration notes
 
 - `OfficialBlueprintFinder` exposes the embedded official set in canonical sorted order.
-- `src/wasm/blueprints_playground.blood` owns the full playground `pg_*` exports. Keep the `allow_callbacks` entry on the `modelhike` dependency while the published `v0.2.0` tag still exports the old ABI; remove it after the next `modelhike` release and regenerate the lock.
+- `src/wasm/blueprints_playground.blood` owns the full playground `pg_*` exports. `modelhike v0.3.0` no longer exports the old ABI, so the `modelhike` dependency does not need `allow_callbacks`.
 - `modelhike_cli.ModelHikeEngine` registers these embedded bundles first and then applies one local overlay root (`--blueprints` before `MODELHIKE_BLUEPRINTS`). Local blueprints can shadow official names without recompiling.
 - Read `docs/authoring-and-embedding.md` before adding or modifying blueprints; read `docs/blueprints-catalog.md` before changing generated project structure.
