@@ -85,8 +85,13 @@ This is exactly the resolution order `modelhike_cli.ModelHikeEngine` implements 
 ```sh
 blood run modelhike_blueprints.main                                # dry-run, default nestjs blueprint
 blood run modelhike_blueprints.main -- --blueprint all             # smoke every blueprint
-blood run modelhike_blueprints.main -- --input my.modelhike --blueprint web-react-app
 blood run modelhike_blueprints.main -- --output out/               # persist instead of dry-run
+```
+
+To preview all three official blueprints with the bundled [HelpDesk model](examples/helpdesk/helpdesk.modelhike), run this from the package root:
+
+```sh
+blood run modelhike_blueprints.main -- --input examples/helpdesk/helpdesk.modelhike --blueprint all
 ```
 
 Without `--input`, the devtester uses the inline Registry Management fixture model from `modelhike.CoreDevTester`. Exit codes: `0` success, `1` unknown blueprint, `2` render errors.

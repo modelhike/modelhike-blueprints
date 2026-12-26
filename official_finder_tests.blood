@@ -49,6 +49,23 @@ test "springboot official blueprint main script smoke executes include-for templ
     let (ctx, _ms) = smoke_execute_blueprint("api-springboot-monorepo")
     assert std.text.join(ctx.diagnostics, "\n") == ""
     assert ctx.artifacts.len() > 15
+    let schema_found = false
+    let controller_found = false
+    for artifact in ctx.artifacts {
+        if artifact.content is modelhike.AssetContent.Text(text) {
+            if artifact.path.ends_with("/billing.graphqls") {
+                assert text.contains("type Customer {")
+                assert text.contains("input CustomerInput {")
+                schema_found = true
+            }
+            if artifact.path.ends_with("/CustomerController.java") {
+                assert !text.contains("customerStream.next(entity)")
+                controller_found = true
+            }
+        }
+    }
+    assert schema_found
+    assert controller_found
 }
 
 test "react official blueprint main script smoke executes" {

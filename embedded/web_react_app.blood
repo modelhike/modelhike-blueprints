@@ -33,7 +33,7 @@ priv fn web_react_app_asset_7() -> modelhike.EmbeddedAsset {
 }
 
 priv fn web_react_app_asset_8() -> modelhike.EmbeddedAsset {
-    modelhike.EmbeddedAsset.new("entity.type.teso", 420u32, "8a744dfc71787a8573088372f3236e5a1c1006c8444d89b875aed488a5fd0f02", modelhike.AssetContent.text("export interface {{entity.name}} {\n: for property in entity.properties\n: if property.is-array\n  {{property.name}}: {{property | typename}}[];\n: else\n  {{property.name}}: {{property | typename}};\n: end-if\n: end-for\n}\n"))
+    modelhike.EmbeddedAsset.new("entity.type.teso", 420u32, "ab42971acb3a71d7509bd718ddfa631a92e170a1965caf68e7de04c79f702684", modelhike.AssetContent.text("export interface {{entity.name}} {\n: for property in entity.properties\n: set-str direct_reference\nRef@{{property.reference-target}}\n: end-set\n: if property.is-reference and not property.is-array and property.obj-type == direct_reference\n  {{property.name}}: Partial<import('./{{property.reference-target}}').{{property.reference-target}}>;\n: else-if property.is-array\n  {{property.name}}: {{property | typename}}[];\n: else\n  {{property.name}}: {{property | typename}};\n: end-if\n: end-for\n}\n"))
 }
 
 priv fn web_react_app_asset_9() -> modelhike.EmbeddedAsset {

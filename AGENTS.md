@@ -48,6 +48,7 @@ blood run modelhike_blueprints.main -- --output out/
 | `official_finder.blood` | **Generated** canonical blueprint list and bundle dispatch |
 | `official_finder_tests.blood` | Hand-written smoke tests executing official `main.ss` scripts against fixture models |
 | `devtester/` | Local in-memory or persisting blueprint smoke runner |
+| `examples/helpdesk/` | standalone HelpDesk model for previewing the official blueprints |
 | `docs/` | API reference, blueprint catalog, authoring and embedding workflow |
 | `.repo/REPO.md` | Package file tree, generated-file notes, and module responsibilities |
 

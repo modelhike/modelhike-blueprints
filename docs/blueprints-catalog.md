@@ -150,6 +150,7 @@ symbols-to-load : typescript
 ### Model expectations
 
 - **Entities and DTOs** (`module.entities-and-dtos`) produce the TypeScript interfaces and mock data.
+- A single `Reference@Entity` property is typed as `Partial<Entity>` in the generated React code. This makes every target field optional. For example, HelpDesk’s generated `Ticket.requester` is `Partial<Requester>`, and its mock value supplies only `email`.
 - **Services** (`module.services`) produce `/src/services/<Service>.ts`.
 - **UIView objects** (`module.ui-views`) drive the components: `view.name` becomes the component/function name, `view.title` the `<h2>`, `view.has-description`/`view.description` the optional paragraph, and `view.sections` render `<fieldset>` groups whose controls map by `control.type-name` — `Boolean` → checkbox, `DateTime`/`Date` → date input, `Int`/`Float`/`Number` → number input, everything else → text input. View actions (`view.actions`) generate `handle_<trigger>` functions with explicit TODO placeholders for their action lines.
 - `react.imports` / `react.common.functions.teso` hold shared template logic; types resolve through the `typescript` symbol library.

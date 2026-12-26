@@ -63,7 +63,9 @@ public class {{entity.name}}Controller {
       var entity = mapper.convertValue(payload, {{entity.name}}.class);
       var cmd = ctx.getBean(Create{{entity.name}}Command.class);
       var returnValue  =  cmd.run(Mono.just(entity));
+: if entity.has-push-apis
       {{entityname_lower}}Stream.next(entity);
+: end-if
       return returnValue;
   }
 :

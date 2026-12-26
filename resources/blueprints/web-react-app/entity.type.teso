@@ -1,6 +1,11 @@
 export interface {{entity.name}} {
 : for property in entity.properties
-: if property.is-array
+: set-str direct_reference
+Ref@{{property.reference-target}}
+: end-set
+: if property.is-reference and not property.is-array and property.obj-type == direct_reference
+  {{property.name}}: Partial<import('./{{property.reference-target}}').{{property.reference-target}}>;
+: else-if property.is-array
   {{property.name}}: {{property | typename}}[];
 : else
   {{property.name}}: {{property | typename}};
