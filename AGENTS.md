@@ -4,7 +4,7 @@ Package-local working notes for agents. Keep this file current when blueprint in
 
 ## Scope
 
-`modelhike_blueprints` contains the official ModelHike blueprint resources and their deterministic embedded Blood asset bundles. It depends on `modelhike` for asset types, blueprint aggregation, scripting, and generation. The package does not implement the compiler engine; it packages blueprint source folders so compiled binaries can render them without filesystem access to `resources/blueprints/`.
+`modelhike_blueprints` contains the official ModelHike blueprint resources, their deterministic embedded Blood asset bundles, and the full offline WASM playground bridge/ABI/browser assets under `src/wasm/`. It depends on `modelhike` for asset types, blueprint aggregation, scripting, generation, and compiler semantics. The package does not implement the compiler engine; it packages blueprint source folders so compiled binaries can render them without filesystem access to `resources/blueprints/`, and adapts the core into the browser wire protocol.
 
 ## Commands
 
@@ -13,7 +13,7 @@ Run normal Blood commands from this package directory:
 ```sh
 # inner loop
 blood test
-blood test official_finder_tests.blood
+blood test src/official_finder_tests.blood
 blood test -k '<test-name-substring>' devtester/devtester_tests.blood
 
 # finish gate
@@ -29,13 +29,16 @@ When this checkout is a member of the ModelHike monorepo workspace, run commands
 Package-directory workflows:
 
 ```sh
-# regenerate embedded bundles, generated tests, and official_finder.blood
+# regenerate embedded bundles, generated tests, and src/official_finder.blood
 blood run modelhike_blueprints.embedding.main
 
 # smoke the built-in devtester
 blood run modelhike_blueprints.main -- --blueprint all
 blood run modelhike_blueprints.main -- --input path/to/model.modelhike --blueprint web-react-app
 blood run modelhike_blueprints.main -- --output out/
+
+# build the full playground WASM (from the monorepo root use scripts/workspace)
+blood build modelhike_blueprints.blueprints_playground --target wasm32-unknown-unknown --emit cdylib -o modelhike_playground.wasm
 ```
 
 ## Source map
@@ -44,9 +47,15 @@ blood run modelhike_blueprints.main -- --output out/
 |---|---|
 | `resources/blueprints/` | Verbatim source folders for the official blueprints; these are the editable source of truth |
 | `tools/embed_blueprints.blood` | Deterministic embedding generator and blueprint registry table |
-| `embedded/*.blood` | **Generated** asset bundles and generated digest/mode/count tests |
-| `official_finder.blood` | **Generated** canonical blueprint list and bundle dispatch |
-| `official_finder_tests.blood` | Hand-written smoke tests executing official `main.ss` scripts against fixture models |
+| `src/embedded/*.blood` | **Generated** asset bundles and generated digest/mode/count tests |
+| `src/official_finder.blood` | **Generated** canonical blueprint list and bundle dispatch |
+| `src/wasm/playground.blood` | Pure playground request bridge, model lowering, verification/explanation JSON, and blueprint metadata/file generation |
+| `src/wasm/playground_tests.blood` | Pure bridge tests with embedded verification fixtures and test bundles |
+| `src/wasm/blueprints_playground.blood` | Full playground WASM entry and `pg_*` exports; supplies the official bundles to `Playground` |
+| `src/wasm/blueprints_playground_tests.blood` | Metadata/file-fetch tests for the blueprint-aware WASM bridge |
+| `src/wasm/web/worker.js` | Versioned browser worker protocol, caps, cancellation, and stale-response control |
+| `src/wasm/web/index.html` | Browser-hosted offline playground UI with generated-files tree and lazy file viewer |
+| `src/official_finder_tests.blood` | Hand-written smoke tests executing official `main.ss` scripts against fixture models |
 | `devtester/` | Local in-memory or persisting blueprint smoke runner |
 | `examples/helpdesk/` | standalone HelpDesk model for previewing the official blueprints |
 | `docs/` | API reference, blueprint catalog, authoring and embedding workflow |
@@ -64,7 +73,7 @@ The exact counts are pinned by generated tests. Intentional resource changes req
 
 ## Authoring and embedding invariants
 
-- **Edit sources, never generated files.** Edit `resources/blueprints/`; never hand-edit `embedded/*.blood` or `official_finder.blood`.
+- **Edit sources, never generated files.** Edit `resources/blueprints/`; never hand-edit `src/embedded/*.blood` or `src/official_finder.blood`.
 - **The directory name is the blueprint name.** Every blueprint requires `main.ss`; a missing entry script fails generation with `E101`.
 - **`_root_/` is special.** Its contents render to the output root before `main.ss` runs, which is how dotfiles, Dockerfiles, and executable scripts are emitted.
 - **Embedding is deterministic.** The generator performs a sorted recursive walk, skips `.DS_Store`, captures SHA-256 digests, preserves POSIX mode bits, classifies UTF-8 text vs binary, embeds binary as base64, and escapes literal `$` as `$$` in Blood strings.
@@ -76,5 +85,6 @@ The exact counts are pinned by generated tests. Intentional resource changes req
 ## Integration notes
 
 - `OfficialBlueprintFinder` exposes the embedded official set in canonical sorted order.
+- `src/wasm/blueprints_playground.blood` owns the full playground `pg_*` exports. Keep the `allow_callbacks` entry on the `modelhike` dependency while the published `v0.2.0` tag still exports the old ABI; remove it after the next `modelhike` release and regenerate the lock.
 - `modelhike_cli.ModelHikeEngine` registers these embedded bundles first and then applies one local overlay root (`--blueprints` before `MODELHIKE_BLUEPRINTS`). Local blueprints can shadow official names without recompiling.
 - Read `docs/authoring-and-embedding.md` before adding or modifying blueprints; read `docs/blueprints-catalog.md` before changing generated project structure.

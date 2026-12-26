@@ -1,6 +1,6 @@
 # modelhike-blueprints
 
-The official embedded blueprint collection for [ModelHike](https://github.com/modelhike/modelhike/blob/main/README.md), packaged as deterministic Blood asset bundles. Each blueprint ships as a `modelhike.BlueprintAssetBundle` of `modelhike.EmbeddedAsset` values — every asset carries its bundle-relative path, SHA-256 digest, preserved POSIX permission mode, and either UTF-8 text or base64-encoded binary content — so a compiled binary renders deterministic project scaffolding with zero filesystem access to the blueprint sources.
+The official embedded blueprint collection for [ModelHike](https://github.com/modelhike/modelhike/blob/main/README.md), packaged as deterministic Blood asset bundles, plus the offline WASM playground bridge, browser worker/UI, and `pg_*` ABI exports under `src/wasm/`. Each blueprint ships as a `modelhike.BlueprintAssetBundle` of `modelhike.EmbeddedAsset` values — every asset carries its bundle-relative path, SHA-256 digest, preserved POSIX permission mode, and either UTF-8 text or base64-encoded binary content — so a compiled binary renders deterministic project scaffolding with zero filesystem access to the blueprint sources.
 
 Blueprints are the compile target of the ModelHike generation pipeline: a `#blueprint(name)` tag on a model container (or an explicit engine override) selects one blueprint, and `modelhike.GenerateCodePass` executes its `main.ss` SoupyScript entry point against the hydrated model.
 
@@ -32,7 +32,7 @@ Or declare it directly in `package.blood`:
 Package {
     name: "your_app"
     deps: [
-        Dep { name: "modelhike_blueprints", source: .Git { url: "https://github.com/modelhike/modelhike-blueprints.git", tag: "v0.1.0" }, caps: [.Env, .Fs], allow_ffi: true }
+        Dep { name: "modelhike_blueprints", source: .Git { url: "https://github.com/modelhike/modelhike-blueprints.git", tag: "v0.1.0" }, caps: [.Env, .Fs], allow_ffi: true, allow_callbacks: ["pg_api_version", "pg_run"] }
     ]
     grants: [
         Grant { via: ["modelhike_blueprints", "modelhike"], caps: [.Env, .Fs, .Process], allow_ffi: true, allow_callbacks: ["pg_api_version", "pg_run"] }
@@ -40,7 +40,7 @@ Package {
 }
 ```
 
-Then run `blood pkg lock`. The package depends on `modelhike` for the asset-bundle types and the generation pipeline; it has no other direct dependencies. Blood requires `.Env` and `.Fs` on the direct edge because the package boundary includes environment and host-filesystem operations, plus explicit FFI authority because the package uses native OS services. The transitive grant approves `modelhike`'s `.Env`, `.Fs`, and `.Process` capabilities and its `pg_api_version`/`pg_run` playground callback exports. The repository name uses hyphens while the Blood package name uses an underscore, so `blood pkg add` needs `--name modelhike_blueprints`; the transitive `Grant` must already be present in the root manifest when using the add command.
+Then run `blood pkg lock`. The package depends on `modelhike` for the asset-bundle types and the generation pipeline; it has no other direct dependencies. Blood requires `.Env` and `.Fs` on the direct edge because the package boundary includes environment and host-filesystem operations, plus explicit FFI authority because the package uses native OS services. `modelhike_blueprints` owns the full playground WASM ABI, so its direct dependency approves the `pg_api_version`/`pg_run` callback exports; the transitive grant keeps the same callback approval for the currently published `modelhike v0.2.0` tag, whose release still contains the old exports. The repository name uses hyphens while the Blood package name uses an underscore, so `blood pkg add` needs `--name modelhike_blueprints`; the transitive `Grant` must already be present in the root manifest when using the add command.
 
 ## Quick Start
 
@@ -103,6 +103,7 @@ Without `--input`, the devtester uses the inline Registry Management fixture mod
 | [API Reference](docs/api-reference.md) | `OfficialBlueprintFinder`, embedded bundle accessors, `BlueprintsDevTester`, aggregator/engine integration |
 | [Blueprints Catalog](docs/blueprints-catalog.md) | Deep-dive per blueprint: front matter, supported APIs, generated project layout, model conventions |
 | [Authoring & Embedding](docs/authoring-and-embedding.md) | Blueprint folder anatomy, the deterministic embedding pipeline, adding or modifying blueprints, local testing |
+| [WASM Playground](docs/wasm-playground.md) | Offline playground bridge, request protocol, ABI exports, worker/UI assets, and build workflow |
 
 For the TemplateSoup/SoupyScript language the blueprints are written in, see the [modelhike scripting guide](https://github.com/modelhike/modelhike/blob/main/docs/scripting-and-templates.md) and the canonical [`templatesoup.dsl.md`](https://github.com/modelhike/modelhike/blob/main/dsl/templatesoup.dsl.md) specification inside the `modelhike` package.
 
@@ -119,9 +120,12 @@ BLOOD_NO_VERDICT_CACHE=1 blood test
 
 # after editing resources/blueprints/ (from this package directory):
 blood run modelhike_blueprints.embedding.main
+
+# full browser-playground WASM artifact (pg_run/pg_api_version exports)
+blood build modelhike_blueprints.blueprints_playground --target wasm32-unknown-unknown --emit cdylib -o modelhike_playground.wasm
 ```
 
-`embedded/embedded_tests.blood` (generated) verifies canonical name ordering, `has_blueprint` membership, asset counts, per-asset SHA-256 digests, modes, and text/binary classification; `official_finder_tests.blood` verifies smoke execution of each blueprint; `devtester/devtester_tests.blood` exercises the smoke-report rendering path in memory.
+`src/embedded/embedded_tests.blood` (generated) verifies canonical name ordering, `has_blueprint` membership, asset counts, per-asset SHA-256 digests, modes, and text/binary classification; `src/official_finder_tests.blood` verifies smoke execution of each blueprint; `devtester/devtester_tests.blood` exercises the smoke-report rendering path in memory.
 
 ---
 

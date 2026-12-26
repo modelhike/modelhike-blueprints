@@ -34,7 +34,7 @@ After editing `resources/blueprints/`, regenerate the embedded bundles and gener
 blood run modelhike_blueprints.embedding.main
 ```
 
-Do not hand-edit `embedded/*.blood` or `official_finder.blood`.
+Do not hand-edit `src/embedded/*.blood` or `src/official_finder.blood`.
 
 ## Generated files
 

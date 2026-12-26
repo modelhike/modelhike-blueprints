@@ -40,7 +40,7 @@ symbols-to-load : typescript, mongodb_typescript
 
 ## The deterministic embedding pipeline
 
-`tools/embed_blueprints.blood` regenerates `embedded/*.blood` from `resources/blueprints/`. Run it from the package directory with:
+`tools/embed_blueprints.blood` regenerates `src/embedded/*.blood` from `resources/blueprints/`. Run it from the package directory with:
 
 ```sh
 blood run modelhike_blueprints.embedding.main
@@ -56,8 +56,8 @@ It is deterministic: same resource tree, same generated Blood source, byte for b
 4. **Text vs binary classification.** Files passing `std.bytes.validate_utf8` embed as `modelhike.AssetContent.text(...)`; anything else (e.g. `gradle-wrapper.jar`) embeds as `modelhike.AssetContent.binary_base64(...)` via `std.enc.base64_str` and decodes back to exact bytes at runtime.
 5. **Blood string escaping.** The emitter escapes `\`, `"`, newline, carriage return, tab, control characters below `0x20` as `\uXXXX`, and — critically — `$` as `$$`, because `$` starts interpolation in Blood string literals. Without that rule every template variable would corrupt the generated source.
 6. **One private constructor per asset** (`<symbol>_asset_<idx>`) plus one public accessor `embedded_<symbol>() -> modelhike.BlueprintAssetBundle` that pushes assets in sorted order into `BlueprintAssetBundle.new("<name>", assets)`.
-7. **Generated test pins.** `embedded/embedded_tests.blood` is emitted alongside the bundles: canonical name ordering and `has_blueprint` membership, per-bundle asset counts, and per-asset SHA-256 digest, mode, text/binary classification, and executable-bit assertions. Updating resources and regenerating updates the tests automatically.
-8. **Generated finder.** `official_finder.blood` is emitted from the same `blueprint_specs()` table: `blueprints_available()` lists the names in order and `bundle(name)` dispatches to each `embedded_<symbol>()`.
+7. **Generated test pins.** `src/embedded/embedded_tests.blood` is emitted alongside the bundles: canonical name ordering and `has_blueprint` membership, per-bundle asset counts, and per-asset SHA-256 digest, mode, text/binary classification, and executable-bit assertions. Updating resources and regenerating updates the tests automatically.
+8. **Generated finder.** `src/official_finder.blood` is emitted from the same `blueprint_specs()` table: `blueprints_available()` lists the names in order and `bundle(name)` dispatches to each `embedded_<symbol>()`.
 
 The blueprint table at the top of the tool maps directory names to Blood symbols:
 
@@ -75,9 +75,9 @@ priv fn blueprint_specs() -> Vec<BlueprintSpec> {
 
 ```sh
 blood run modelhike_blueprints.embedding.main
-# generated embedded/api_nestjs_monorepo.blood assets=50 bytes=...
-# generated embedded/api_springboot_monorepo.blood assets=42 bytes=...
-# generated embedded/web_react_app.blood assets=16 bytes=...
+# generated src/embedded/api_nestjs_monorepo.blood assets=50 bytes=...
+# generated src/embedded/api_springboot_monorepo.blood assets=42 bytes=...
+# generated src/embedded/web_react_app.blood assets=16 bytes=...
 ```
 
 Always regenerate after touching `resources/blueprints/` — the generated tests pin every asset's digest, mode, and classification, so a stale embed fails the suite.
@@ -88,14 +88,14 @@ Always regenerate after touching `resources/blueprints/` — the generated tests
 
 1. **Create the source folder** `resources/blueprints/<new-blueprint>/` with a valid `main.ss`, templates, `_root_/` assets, and static files. Mark scripts executable with `chmod +x` before embedding if their executable bit matters — the mode is captured at embed time and carried on copied artifacts as metadata.
 2. **Register it in `tools/embed_blueprints.blood`** — add a `BlueprintSpec { dir: "<new-blueprint>", symbol: "<new_blueprint_symbol>" }` entry to `blueprint_specs()`.
-3. **Regenerate** with `blood run modelhike_blueprints.embedding.main` and verify the reported asset count. This updates `embedded/<symbol>.blood`, `embedded/embedded_tests.blood` (counts, digests, modes, classification, finder contract), and `official_finder.blood` (canonical list and `bundle(name)` dispatch).
-4. **Extend `official_finder_tests.blood`** only with blueprint-specific behavior checks (smoke execution); the spec-derived contracts are already covered by the generated tests.
+3. **Regenerate** with `blood run modelhike_blueprints.embedding.main` and verify the reported asset count. This updates `src/embedded/<symbol>.blood`, `src/embedded/embedded_tests.blood` (counts, digests, modes, classification, finder contract), and `src/official_finder.blood` (canonical list and `bundle(name)` dispatch).
+4. **Extend `src/official_finder_tests.blood`** only with blueprint-specific behavior checks (smoke execution); the spec-derived contracts are already covered by the generated tests.
 
 ## Modifying an existing blueprint
 
-1. Edit only `resources/blueprints/<name>/` — never `embedded/*.blood` by hand.
+1. Edit only `resources/blueprints/<name>/` — never `src/embedded/*.blood` by hand.
 2. Regenerate with `blood run modelhike_blueprints.embedding.main`.
-3. The generated `embedded/embedded_tests.blood` refreshes its counts, digests, modes, and classification pins automatically; update hand-written behavior tests in `official_finder_tests.blood` only when behavior or expectations changed.
+3. The generated `src/embedded/embedded_tests.blood` refreshes its counts, digests, modes, and classification pins automatically; update hand-written behavior tests in `src/official_finder_tests.blood` only when behavior or expectations changed.
 4. Run the full verification gate below.
 
 ## Testing blueprints locally
