@@ -124,7 +124,7 @@ pub fn BlueprintAggregator.bundle_named(agg, name) -> Option<BlueprintAssetBundl
 
 Precedence rules:
 
-1. `bundle_named` checks every registered local root first (`<root>/<blueprint-name>/main.ss` loaded via `load_local_blueprint_dir`); a local blueprint with the same name **shadows** the embedded official one.
+1. `bundle_named` checks every registered local root first (`<root>/<blueprint-name>/main.ss` loaded via `BlueprintAssetBundle.load_local_dir`); a local blueprint with the same name **shadows** the embedded official one.
 2. `names()` is the union of embedded names and discovered local directory names, deduplicated and sorted alphabetically.
 3. Roots that do not exist or are not directories are silently ignored by `add_local_root` (returns `false` for missing roots).
 
@@ -148,6 +148,6 @@ See the [modelhike-cli engine API reference](https://github.com/modelhike/modelh
 
 `official_finder_tests.blood` covers:
 
-- smoke-executing each blueprint's `main.ss` against a hydrated fixture model through `modelhike.execute_script_source`.
+- smoke-executing each blueprint's `main.ss` against a hydrated fixture model through `modelhike.TemplateEngine.execute_script`.
 
 `devtester/devtester_tests.blood` covers the smoke-report rendering paths in memory.

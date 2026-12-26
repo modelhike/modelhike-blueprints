@@ -10,10 +10,10 @@ priv fn smoke_execute_blueprint(name: str) -> (modelhike.GenerationContext, mode
     let ms = smoke_fixture_ms()
     let ctx = modelhike.GenerationContext.new()
     let bundle = OfficialBlueprintFinder.new().bundle(name) ?? return (ctx, ms)
-    modelhike.prepare_blueprint_context(mut ctx, bundle)
+    ctx.prepare_for_blueprint(bundle)
     ctx.set("@container", modelhike.TemplateValue.ContainerRef(modelhike.ContainerId.new(0)))
     if ctx.blueprint_assets.get_cloned("main.ss") is .Some(main) && main.as_text() is .Some(script) {
-        let _ = modelhike.execute_script_source(script, ms, mut ctx)
+        let _ = modelhike.TemplateEngine.execute_script(script, ms, mut ctx)
     }
     (ctx, ms)
 }
