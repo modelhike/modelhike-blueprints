@@ -81,6 +81,7 @@ type Query {
     ,🔥
     : end-if
 : end-for
+: end-spaceless
 : end-set
 
   {{api.name}}({{argsWithType}}) : {{api.return-type}}
@@ -95,6 +96,7 @@ type Query {
     ,🔥
     : end-if
 : end-for
+: end-spaceless
 : end-set
 
   {{api.name}}({{argsWithType}}) : [{{api.return-type}}]
@@ -166,3 +168,20 @@ Input
 :
 : end-if
 : end-for // embedded type for loop
+
+: if uses_reference
+
+type Reference {
+  ref: String
+  type: String
+  display: String
+}
+
+: if module.has-mutation-apis
+input ReferenceInput {
+  ref: String
+  type: String
+  display: String
+}
+: end-if
+: end-if
