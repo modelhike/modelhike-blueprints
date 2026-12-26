@@ -8,11 +8,13 @@ Blueprints are the compile target of the ModelHike generation pipeline: a `#blue
 
 | Blueprint | Target stack | Embedded assets | `symbols-to-load` | API surface |
 |---|---|---|---|---|
-| `api-nestjs-monorepo` | NestJS + TypeScript + MongoDB monorepo (CQRS, Yup, Jest) | 50 | `typescript, mongodb_typescript` | create, update, delete, get-by-id, list, list-by-custom-props |
-| `api-springboot-monorepo` | Spring Boot reactive Java monorepo (GraphQL, MongoDB/R2DBC, Gradle) | 42 | `java` | all CRUD plus custom-logic mutation/get/list and list-by-custom-props |
-| `web-react-app` | Vite + React + TypeScript frontend | 16 | `typescript` | n/a — renders types, mock data, services, and UI views |
+| `playground-mock-backend-js` | Portable mock backend JavaScript API (ES modules, in-memory store, simulated HTTP, lossless model document, DTO collections, simulated push subscriptions, generated CodeLogic) | 8 | n/a — embeds `model_json` + `model_document_json` | create, update, delete, get-by-id, list, list-by-custom-props, flows, rules, DTOs, push subscriptions, coverage |
+| `playground-mock-ui-js` | Runnable browser UI mock (entity/DTO tables and forms, custom actions, queries, flows, UIViews, activity) backed by the Model Lab API bridge or `fetch` | 7 | n/a — embeds `model_json` + `model_document_json` | entity/DTO CRUD UI, custom actions, queries, flows, UIViews, events |
+| `api-nestjs-monorepo` | NestJS + TypeScript + MongoDB monorepo (CQRS, Yup, Jest) | 51 | `typescript, mongodb_typescript` | create, update, delete, get-by-id, list, list-by-custom-props |
+| `api-springboot-monorepo` | Spring Boot reactive Java monorepo (GraphQL, MongoDB/R2DBC, Gradle) | 43 | `java` | all CRUD plus custom-logic mutation/get/list and list-by-custom-props |
+| `web-react-app` | Vite + React + TypeScript frontend | 17 | `typescript` | n/a — renders types, mock data, services, and UI views |
 
-Unsupported API kinds abort the render with a deterministic `fatal-error` diagnostic rather than silently skipping output. See [docs/blueprints-catalog.md](docs/blueprints-catalog.md) for the full per-blueprint reference.
+Unsupported API kinds abort the render with a deterministic `fatal-error` diagnostic rather than silently skipping output. Every blueprint also ships a `blueprint.json` capability manifest describing its purpose, target stack, playground mode, and supported features; `modelhike list-blueprints` and the playground expose it. See [docs/blueprint-capabilities.md](docs/blueprint-capabilities.md) and [docs/blueprints-catalog.md](docs/blueprints-catalog.md).
 
 ## Generated-application security posture
 
@@ -48,7 +50,7 @@ Then run `blood pkg lock`. The package depends on `modelhike` for the asset-bund
 
 ```blood
 let finder = modelhike_blueprints.OfficialBlueprintFinder.new()
-assert finder.blueprints_available().len() == 3
+assert finder.blueprints_available().len() == 4
 assert finder.has_blueprint("api-nestjs-monorepo")
 
 if finder.bundle("api-nestjs-monorepo") is .Some(bundle) {
@@ -88,7 +90,7 @@ blood run modelhike_blueprints.main -- --blueprint all             # smoke every
 blood run modelhike_blueprints.main -- --output out/               # persist instead of dry-run
 ```
 
-To preview all three official blueprints with the bundled [HelpDesk model](examples/helpdesk/helpdesk.modelhike), run this from the package root:
+To preview all four official blueprints with the bundled [HelpDesk model](examples/helpdesk/helpdesk.modelhike), run this from the package root:
 
 ```sh
 blood run modelhike_blueprints.main -- --input examples/helpdesk/helpdesk.modelhike --blueprint all

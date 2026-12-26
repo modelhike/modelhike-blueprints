@@ -1,8 +1,110 @@
 # Official Blueprints Catalog
 
-Deep-dive reference for the three embedded blueprints, verified against their verbatim sources in `resources/blueprints/`. Every blueprint is a folder whose `main.ss` SoupyScript entry point drives `render-file` / `render-folder` / `copy-folder` statements against the hydrated model; the generation contract automatically renders the `_root_/` folder to the output root first, before `main.ss` executes. For the scripting language itself see the [modelhike scripting guide](https://github.com/modelhike/modelhike/blob/main/docs/scripting-and-templates.md).
+Deep-dive reference for the five embedded blueprints, verified against their verbatim sources in `resources/blueprints/`. Each blueprint ships a `blueprint.json` capability manifest (see [Blueprint Capabilities](blueprint-capabilities.md)) describing its kind, language, playground mode, and feature statuses. Every blueprint is a folder whose `main.ss` SoupyScript entry point drives `render-file` / `render-folder` / `copy-folder` statements against the hydrated model; the generation contract automatically renders the `_root_/` folder to the output root first, before `main.ss` executes. For the scripting language itself see the [modelhike scripting guide](https://github.com/modelhike/modelhike/blob/main/docs/scripting-and-templates.md).
 
-A shared convention across all three blueprints: front matter at the top of `main.ss` declares **default** configuration values (`Product-name`, `Company-name`, …) that the model's own `main.tconfig` can override, plus `symbols-to-load`, which selects the language type/default-value mappings used by the `typename` and `default-value` modifiers.
+A shared convention across the blueprints: front matter at the top of `main.ss` declares **default** configuration values (`Product-name`, `Company-name`, …) that the model's own `main.tconfig` can override; the TypeScript and Java blueprints also use `symbols-to-load` to select the language type/default-value mappings used by the `typename` and `default-value` modifiers.
+
+---
+
+## `playground-mock-backend-js` — Portable JavaScript API (simulated dependencies)
+
+**Target stack:** plain ES modules (no dependencies), in-memory store, direct `handle(request)` HTTP simulation, Node HTTP adapter.
+
+### Front matter
+
+```text
+Product-name : Example API
+```
+
+### Generated files
+
+| Output path | Source |
+|---|---|
+| `app.js` | `app.teso` — embeds the canonical semantic fingerprint (`{{ model_json }}`), the lossless full model document (`{{ model_document_json }}`), entity/DTO metadata, API descriptors, and the runtime (CRUD, validation, defaults, unique checks, rules, invariants, flow transitions, DTO collections, simulated push subscriptions, full-document endpoints, router, in-memory store) |
+| `server.mjs` | `server.teso` — Node `http` adapter over `app.js` |
+| `types.d.ts` | `types.teso` — TypeScript declarations for the exported `createApp` API |
+| `package.json` | `package.teso` — ESM package metadata |
+| `README.md` | `readme.teso` — generated route and file reference |
+
+### Runtime surface
+
+`createApp({ seed, clock, idGenerator, flags, http, dbRaw, dbProc, notify, publish })` returns `{ handle(request), reset(), snapshot() }`.
+`request` is `{ method, path, query, body, jwt, role }`; `handle` returns `{ status, body }`.
+Response shapes mirror the API blueprint (`appCode`, `statusCode`, `status`, `message`/`error`, `data`/`totalCount`).
+
+Routes under `/api/v1`:
+
+- `POST /<collection>` create, `PUT /<collection>` update, `DELETE /<collection>/<id>` soft-delete, `GET /<collection>/<id>` read, `GET /<collection>?page=&limit=` list, `GET /<collection>/by/<props>` list-by-custom-props.
+- `GET /flows` (runtime flows plus full document flows), `GET /flows/<flow>`, `POST /flows/<flow>/transitions/<trigger>`, `POST /step`.
+- `POST /rules/evaluate`, `GET /rules` (full rules document + lowered rules), `GET /model`, `GET /document`, `GET /dtos`, `GET /ui-views`, `GET /printables`, `GET /configs`, `GET /hierarchies`, `GET /agents`, `GET /code-logic`, `GET /coverage`, `GET /events`, `GET /state`, `POST /reset`.
+- Simulated push subscriptions: `GET /<collection>/subscribe` and `GET /<collection>/subscribe-list` return snapshots plus the collection change log.
+
+Entity operations apply defaults, validate required fields and JSON types (including arrays, references, coded values, custom types, buffers, and `Any`), enforce unique fields, evaluate model rules, and check field/entity invariants before storing. Flow transitions and `step` mirror `modelhike.Interpreter.step` (role checks, guards, rules, invariants) over a domain state initialized from required and constrained fields. Module-level `@ apis` scaffolds apply to every entity in the module. External services are simulated: storage is in-memory, auth is a passed JWT object, and HTTP is the direct `handle` call (or `server.mjs`).
+
+### Model data
+
+The blueprint reads `model_json`, the canonical semantic fingerprint JSON seeded into the blueprint render context by `GenerateCodePass`, and `model_document_json`, the lossless full `ModelSpace` document. The fingerprint carries entity fields (`typeId`, `required`, `primaryKey`, `validValues`, `constraints`), flows (states, initial state, transitions with roles and guards), and rules (when/then/reject clauses and decision tables) as expression ASTs, so the runtime executes the same semantics as the core interpreter without re-parsing model text. `model_document_json` preserves every parsed construct (CodeLogic ASTs, workflow orchestration, DTOs, UIViews, printables, configs, hierarchies, agents, attached sections, APIs, source spans) in `MODEL.document`. API descriptors are rendered from `entity | apis`, `dto | apis`, `module.entities`, `module.dtos`, and module-level APIs.
+
+### Model expectations
+
+- Entities and DTOs with `apis` (create, update, delete, get-by-id, list, list-by-custom-props, get-by-custom-props, custom-logic) generate routes, and module-level `@ apis` scaffolds (annotation or `# APIs` section) apply to every entity and DTO in the module. API `version` and `route-prefix` (`# APIs ["/orders"]`) shape the route base. Push-data APIs are simulated as snapshot + change-event subscriptions. Custom-logic APIs execute generated CodeLogic JavaScript; non-REST-protocol APIs return `501` with a reason.
+- CodeLogic (entity, DTO, and module methods) is rendered to synchronous JavaScript at generation time and executed by the runtime. Supported statements include control flow (`IF`/`ELSEIF`/`ELSE`, `FOR`, `WHILE`, `TRY`/`CATCH`/`FINALLY`/`THROW`, `SWITCH`/`CASE`/`DEFAULT`, `MATCH`/`WHEN`), assignments/`LET`/`CALL`/`RETURN`, pipelines (`PIPE`/`FILTER`/`MAP`/`SELECT`/`REDUCE`), DB queries (`WHERE`/`ORDER-BY`/`SKIP`/`TAKE`/`GROUP-BY`/`AGGREGATE`/`FIRST`/`SINGLE`/`TO-LIST`), `DB-INSERT`/`DB-UPDATE`/`DB-DELETE`, `DB-RAW`/`DB-PROC-CALL`, `TRANSACTION`/`SAVEPOINT`/`COMMIT`/`ROLLBACK`, `HTTP`/`WEBSOCKET`/`HTTP-GRAPHQL`/`GRPC`/`HTTP-RAW`, `NOTIFY`, and `PUBLISH`. External calls are simulated synchronously (`createApp({ http, dbRaw, dbProc, notify, publish, flags })`); `RAW`/`NEEDS-REVIEW` statements return `501` with the full definition.
+- Flows and rules are always exposed through `/flows`, `/step`, and `/rules/evaluate`, and applied to entity operations. Lowered rule forms include conditional rules, reject constraints, formulas, scoring (`score` + `when`/`points`), classifications (`classify` + `when -> label`/`otherwise`, first match wins), and decision tables.
+- All executable field types are validated: Int/Integer, Decimal/Double/Float, Bool/Boolean, String/Text, Date/DateTime, Id, Buffer, Any, Reference/Ref, ExtendedReference, CodedValue, custom types, arrays/collections, and dictionaries. Defaults, required fields, primary keys, unique fields (`isUnique` or `(unique = true)`), valid-value sets, field constraints, and entity/module named constraints are applied. Derived properties (`= name : Type = expression`) are evaluated when the expression is supported.
+- List query params follow the NestJS blueprint's filter shapes: comma-separated multiple values use `$in` semantics, string values match case-insensitively, numeric/date ranges use the second query param, and custom-property list endpoints match exactly.
+- `MODEL.document` and `GET /document` expose the complete lossless parsed/hydrated model (CodeLogic ASTs, workflows, DTOs, UIViews, printables, configs, hierarchies, agents, attached sections, APIs, annotations, attributes, tags, raw lines, source spans), with dedicated endpoints for each family. `GET /model` returns the semantic model plus document/metadata/API descriptors; `GET /coverage` lists semantic-IR coverage and unsupported APIs and points to `/document`. Constructs the IR does not lower (workflow orchestration, flow state/transition actions, matching/decision-tree/composition rules, UIViews, printables, configs, hierarchies, agents, non-API attached sections, module expressions, conditional-required markers, applied default expressions) are exposed losslessly rather than dropped; CodeLogic is additionally rendered to JavaScript and executed.
+- Records are stored by their model primary key without a MongoDB `_id`. The store and auth are simulated; review validation, authorization, secrets, and persistence before deploying generated output.
+
+---
+
+---
+
+## `playground-mock-ui-js` — Runnable JavaScript UI Mock
+
+**Target stack:** plain ES modules + HTML/CSS (no dependencies), sandboxed iframe in the Model Lab, `fetch('/api/v1')` standalone.
+
+### Front matter
+
+```text
+Product-name : Example App
+```
+
+### Generated files
+
+| Output path | Source |
+|---|---|
+| `index.html` | `index.teso` — page shell loading `styles.css` and `ui.js` |
+| `ui.js` | `ui.teso` — embeds `{{ model_document_json }}` + `{{ model_json }}` and renders navigation, entity/DTO tables, forms, actions, queries, flows, UIViews, and activity |
+| `styles.css` | `styles.teso` — self-contained styling |
+| `package.json` | `package.teso` — ESM package metadata |
+| `README.md` | `readme.teso` — generated usage guide |
+
+### Runtime surface
+
+`ui.js` exports `MODEL` and boots a browser UI against an API adapter:
+
+- In the Model Lab **UI** tab, the generated files are inlined into a sandboxed iframe and `window.ModelHikeApi.request({ method, path, body, role })` is injected. Requests are bridged over `postMessage` to the worker `api` method, which executes `playground-mock-backend-js` for the same model and returns `{ status, body, state }`.
+- Standalone, `ui.js` falls back to `fetch('/api/v1')` and sends the selected role in the `x-role` header (forwarded by the generated backend `server.mjs`).
+
+UI features:
+
+- Entity and DTO navigation with record tables and refresh
+- Create/edit forms generated from model properties (required, types, valid-value selects, defaults, descriptions); delete actions
+- Custom-logic action forms generated from method params and route placeholders (prefilled from the selected record); custom list/get queries; push subscribe buttons
+- Flow state display and transition controls with role + JSON inputs
+- UIView previews (sections/controls/actions)
+- Activity log (`GET /api/v1/events`) and reset-store control
+- Role input passed with every request
+
+### Model data
+
+The UI embeds `model_document_json` and `model_json`, and derives entity/DTO APIs, route prefixes, versioned bases, custom routes, flow definitions, and UIViews from the lossless document. It does not duplicate backend execution semantics; the mock backend remains the single runtime owner.
+
+### Model expectations
+
+- Works with any model; entities/DTOs without a list or create API show empty states/hints.
+- Flow transitions require the same role/inputs as the backend; guards and rules are enforced by the mock API.
+- UIViews render as previews; entity/DTO views are fully interactive.
 
 ---
 

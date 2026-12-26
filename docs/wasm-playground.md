@@ -8,8 +8,8 @@ The implementation has four layers:
 |---|---|---|
 | Pure bridge | `src/wasm/playground.blood` | Request parsing, model lowering, blueprint generation, canonical JSON responses |
 | WASM ABI shim | `src/wasm/blueprints_playground.blood` | Official blueprint bundle loading and exported memory/entry functions |
-| Web Worker | `src/wasm/web/worker.js` | Versioned request protocol, caps, cancellation, stale-response control |
-| UI shell | `src/wasm/web/index.html` | Browser-hosted offline playground UI |
+| Web Worker | `src/wasm/web/worker.js` | Versioned request protocol, caps, cancellation, stale-response control, and native JS execution of the `playground-mock-backend-js` app |
+| UI shell | `src/wasm/web/index.html` | Browser-hosted offline playground UI with an API mode for the generated `playground-mock-backend-js` app |
 
 ---
 
@@ -54,7 +54,7 @@ blueprint
 blueprint-file
 ```
 
-Anything else returns `{"error":"unknown method: ..."}`. A request with no newline that is one of the supported methods is treated as that method with empty model text; otherwise it returns a malformed-request error.
+The worker also accepts `api`, which is handled in the worker rather than the WASM bridge; see [Native JavaScript API execution](#native-javascript-api-execution). Anything else returns `{"error":"unknown method: ..."}`. A request with no newline that is one of the supported methods is treated as that method with empty model text; otherwise it returns a malformed-request error.
 
 ### Basic methods
 
@@ -210,6 +210,7 @@ container=HelpDesk
 |---|---|
 | `method` | `"blueprint"` |
 | `availableBlueprints` | Sorted official blueprint names |
+| `blueprintCapabilities` | Object keyed by blueprint name with the decoded `blueprint.json` manifest (kind, language, stack, playground mode, features, outputs, notes) |
 | `requestedBlueprint` | `null` for auto or the explicit name |
 | `assignments` | Selected container/blueprint pairs |
 | `files` | Sorted metadata entries: `path`, `bytes`, `encoding`, `mode`, `executable`, `sha256` |
@@ -230,6 +231,17 @@ file=HelpDesk/index.html
 ```
 
 Fetches one generated file using the same `blueprint`/`container` options. The response includes `method`, `path`, `content`, `encoding`, `bytes`, `mode`, `executable`, `sha256`, and `diagnostics`. Missing `file=` returns an explicit error; a missing path returns `file not found: <path>`; generation errors return diagnostics without `content`.
+
+---
+
+## Native JavaScript API execution
+
+The `api` method runs the generated `playground-mock-backend-js` `app.js` in the worker's native JavaScript engine, outside the WASM module, with simulated dependencies:
+
+- The worker calls the WASM bridge's `blueprint` and `blueprint-file` methods to obtain the generated `app.js` (default options: `blueprint=playground-mock-backend-js`; pass `blueprint=...` in `optionsText` to override).
+- It evaluates the ESM module (dynamic `import()` of a data URL, falling back to a `Function` factory when dynamic import is unavailable), calls `createApp()`, and caches the app per `(modelBytes, optionsText)`.
+- Each `api` message carries `apiRequest` (`{ method, path, query, body, jwt, role }`) and an optional `reset: true` flag. The handler returns `{ status, body }`; the worker replies with `result: { status, body, state }`, where `state` is the in-memory store and lifecycle snapshot.
+- Storage is in-memory, auth is the passed JWT object, and HTTP is the direct `handle(request)` call. No network, filesystem, or WASM changes are involved.
 
 ---
 
@@ -311,6 +323,7 @@ Constants:
 | `replay` | Alias: runs bridge method `step` |
 | `blueprint` | Run bridge method `blueprint` metadata with optional options text |
 | `blueprint-file` | Run bridge method `blueprint-file` with `blueprint`/`container`/`file` options |
+| `api` | Execute the generated `playground-mock-backend-js` app in the worker's native JavaScript engine with `apiRequest` and optional `reset` |
 | `cancel` | Mark a request ID cancelled |
 
 Every non-`init` compute message must include `protocolVersion: 1`, `requestId`, `method`, and `modelBytes`. `eventsText` is used by `step`/`replay`; `optionsText` is used by `verify`, `blueprint`, and `blueprint-file`; `budgetMs` is optional.

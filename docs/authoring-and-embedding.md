@@ -58,12 +58,15 @@ It is deterministic: same resource tree, same generated Blood source, byte for b
 6. **One private constructor per asset** (`<symbol>_asset_<idx>`) plus one public accessor `embedded_<symbol>() -> modelhike.BlueprintAssetBundle` that pushes assets in sorted order into `BlueprintAssetBundle.new("<name>", assets)`.
 7. **Generated test pins.** `src/embedded/embedded_tests.blood` is emitted alongside the bundles: canonical name ordering and `has_blueprint` membership, per-bundle asset counts, and per-asset SHA-256 digest, mode, text/binary classification, and executable-bit assertions. Updating resources and regenerating updates the tests automatically.
 8. **Generated finder.** `src/official_finder.blood` is emitted from the same `blueprint_specs()` table: `blueprints_available()` lists the names in order and `bundle(name)` dispatches to each `embedded_<symbol>()`.
+9. **Capability manifest.** Every official blueprint directory must contain `blueprint.json` matching `modelhike.BlueprintCapabilities` with `schemaVersion: 1` and `name` equal to the directory name. The embedding tool validates this before writing bundles and embeds the manifest as a regular bundle asset; `BlueprintAssetBundle.capabilities()` decodes it at runtime and `OfficialBlueprintFinder.capabilities(name)` wraps it.
 
 The blueprint table at the top of the tool maps directory names to Blood symbols:
 
 ```blood
 priv fn blueprint_specs() -> Vec<BlueprintSpec> {
     [
+        BlueprintSpec { dir: "playground-mock-backend-js", symbol: "playground_mock_backend_js" },
+        BlueprintSpec { dir: "playground-mock-ui-js", symbol: "playground_mock_ui_js" },
         BlueprintSpec { dir: "api-nestjs-monorepo", symbol: "api_nestjs_monorepo" },
         BlueprintSpec { dir: "api-springboot-monorepo", symbol: "api_springboot_monorepo" },
         BlueprintSpec { dir: "web-react-app", symbol: "web_react_app" },
@@ -75,9 +78,11 @@ priv fn blueprint_specs() -> Vec<BlueprintSpec> {
 
 ```sh
 blood run modelhike_blueprints.embedding.main
-# generated src/embedded/api_nestjs_monorepo.blood assets=50 bytes=...
-# generated src/embedded/api_springboot_monorepo.blood assets=42 bytes=...
-# generated src/embedded/web_react_app.blood assets=16 bytes=...
+# generated src/embedded/playground_mock_backend_js.blood assets=8 bytes=...
+# generated src/embedded/playground_mock_ui_js.blood assets=7 bytes=...
+# generated src/embedded/api_nestjs_monorepo.blood assets=51 bytes=...
+# generated src/embedded/api_springboot_monorepo.blood assets=43 bytes=...
+# generated src/embedded/web_react_app.blood assets=17 bytes=...
 ```
 
 Always regenerate after touching `resources/blueprints/` — the generated tests pin every asset's digest, mode, and classification, so a stale embed fails the suite.

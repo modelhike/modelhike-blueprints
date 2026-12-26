@@ -17,15 +17,19 @@ modelhike-blueprints/
 ├── docs/
 │   ├── api-reference.md
 │   ├── authoring-and-embedding.md
+│   ├── blueprint-capabilities.md
 │   ├── blueprints-catalog.md
 │   └── wasm-playground.md             # playground protocol, bridge, and WASM guide
 ├── src/
 │   ├── official_finder.blood          # GENERATED — finder dispatch
 │   ├── official_finder_tests.blood
+│   ├── capabilities.blood              # capability manifest accessor
 │   ├── embedded/
-│   │   ├── api_nestjs_monorepo.blood      # GENERATED — 50 assets
-│   │   ├── api_springboot_monorepo.blood  # GENERATED — 42 assets
-│   │   ├── web_react_app.blood            # GENERATED — 16 assets
+│   │   ├── playground_mock_backend_js.blood                   # GENERATED — 8 assets
+│   │   ├── playground_mock_ui_js.blood                        # GENERATED — 7 assets
+│   │   ├── api_nestjs_monorepo.blood      # GENERATED — 51 assets
+│   │   ├── api_springboot_monorepo.blood  # GENERATED — 43 assets
+│   │   ├── web_react_app.blood            # GENERATED — 17 assets
 │   │   └── embedded_tests.blood           # GENERATED — counts, digests, modes
 │   └── wasm/
 │       ├── playground.blood               # pure playground bridge
@@ -36,7 +40,9 @@ modelhike-blueprints/
 │           ├── index.html                 # browser playground UI
 │           └── worker.js                  # versioned browser worker
 ├── resources/blueprints/
-│   ├── api-nestjs-monorepo/           # verbatim blueprint sources
+│   ├── playground-mock-backend-js/                        # verbatim blueprint sources + blueprint.json manifest
+│   ├── playground-mock-ui-js/                             # verbatim UI mock blueprint sources + blueprint.json manifest
+│   ├── api-nestjs-monorepo/
 │   ├── api-springboot-monorepo/
 │   └── web-react-app/
 ├── devtester/
