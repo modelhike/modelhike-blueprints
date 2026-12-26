@@ -11,7 +11,7 @@ pub fn OfficialBlueprintFinder.new() -> OfficialBlueprintFinder {
 }
 
 pub fn OfficialBlueprintFinder.blueprints_available(_f: OfficialBlueprintFinder) -> Vec<str> {
-    ["api-nestjs-monorepo", "api-springboot-monorepo", "web-react-app"]
+    ["api-nestjs-monorepo", "api-springboot-monorepo", "playground-mock-backend-js", "playground-mock-ui-js", "web-react-app"]
 }
 
 pub fn OfficialBlueprintFinder.has_blueprint(f: OfficialBlueprintFinder, name: str) -> bool {
@@ -26,6 +26,10 @@ pub fn OfficialBlueprintFinder.bundle(f: OfficialBlueprintFinder, name: str) -> 
         .Some(embedded_api_nestjs_monorepo())
     } else if name == "api-springboot-monorepo" {
         .Some(embedded_api_springboot_monorepo())
+    } else if name == "playground-mock-backend-js" {
+        .Some(embedded_playground_mock_backend_js())
+    } else if name == "playground-mock-ui-js" {
+        .Some(embedded_playground_mock_ui_js())
     } else if name == "web-react-app" {
         .Some(embedded_web_react_app())
     } else {

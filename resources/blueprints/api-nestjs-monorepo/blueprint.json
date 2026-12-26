@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "name": "api-nestjs-monorepo",
+  "title": "NestJS API Monorepo",
+  "description": "NestJS + TypeScript + MongoDB API scaffold with CQRS, Yup validation, and Jest tests.",
+  "kind": "api",
+  "language": "typescript",
+  "stack": "nestjs",
+  "playground": "none",
+  "entry": "main.ss",
+  "simulated": false,
+  "outputs": [
+    "domain-models",
+    "validation",
+    "crud",
+    "controllers",
+    "modules",
+    "requests-http",
+    "docker",
+    "package.json"
+  ],
+  "features": [
+    {
+      "key": "entities",
+      "status": "full"
+    },
+    {
+      "key": "fields",
+      "status": "full"
+    },
+    {
+      "key": "validation",
+      "status": "full"
+    },
+    {
+      "key": "apis.create",
+      "status": "full"
+    },
+    {
+      "key": "apis.update",
+      "status": "full"
+    },
+    {
+      "key": "apis.delete",
+      "status": "full"
+    },
+    {
+      "key": "apis.getById",
+      "status": "full"
+    },
+    {
+      "key": "apis.list",
+      "status": "full"
+    },
+    {
+      "key": "apis.listByCustomProperties",
+      "status": "full"
+    },
+    {
+      "key": "apis.getByCustomProperties",
+      "status": "unsupported"
+    },
+    {
+      "key": "apis.customLogic",
+      "status": "unsupported"
+    },
+    {
+      "key": "apis.pushData",
+      "status": "unsupported"
+    },
+    {
+      "key": "apis.moduleLevel",
+      "status": "none"
+    },
+    {
+      "key": "flows.lifecycle",
+      "status": "none"
+    },
+    {
+      "key": "flows.workflow",
+      "status": "none"
+    },
+    {
+      "key": "rules.conditional",
+      "status": "none"
+    },
+    {
+      "key": "rules.constraint",
+      "status": "none"
+    },
+    {
+      "key": "rules.formula",
+      "status": "none"
+    },
+    {
+      "key": "rules.scoring",
+      "status": "none"
+    },
+    {
+      "key": "rules.classification",
+      "status": "none"
+    },
+    {
+      "key": "rules.decisionTable",
+      "status": "none"
+    },
+    {
+      "key": "rules.decisionTree",
+      "status": "none"
+    },
+    {
+      "key": "rules.matching",
+      "status": "none"
+    },
+    {
+      "key": "dtos",
+      "status": "none"
+    },
+    {
+      "key": "embeddedTypes",
+      "status": "none"
+    },
+    {
+      "key": "uiViews",
+      "status": "none"
+    },
+    {
+      "key": "printables",
+      "status": "none"
+    },
+    {
+      "key": "configs",
+      "status": "none"
+    },
+    {
+      "key": "hierarchies",
+      "status": "none"
+    },
+    {
+      "key": "agents",
+      "status": "none"
+    },
+    {
+      "key": "codeLogic",
+      "status": "partial"
+    },
+    {
+      "key": "simulation",
+      "status": "none"
+    }
+  ],
+  "notes": [
+    "Scaffold only; add authentication/authorization middleware and secrets before production."
+  ]
+}

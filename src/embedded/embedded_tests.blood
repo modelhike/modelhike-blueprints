@@ -28,9 +28,11 @@ priv fn assert_embedded_asset(bundle: modelhike.BlueprintAssetBundle, path: str,
 
 test "official blueprints are available in canonical order" {
     let finder = OfficialBlueprintFinder.new()
-    assert finder.blueprints_available() == ["api-nestjs-monorepo", "api-springboot-monorepo", "web-react-app"]
+    assert finder.blueprints_available() == ["api-nestjs-monorepo", "api-springboot-monorepo", "playground-mock-backend-js", "playground-mock-ui-js", "web-react-app"]
     assert finder.has_blueprint("api-nestjs-monorepo")
     assert finder.has_blueprint("api-springboot-monorepo")
+    assert finder.has_blueprint("playground-mock-backend-js")
+    assert finder.has_blueprint("playground-mock-ui-js")
     assert finder.has_blueprint("web-react-app")
     assert !finder.has_blueprint("missing")
 }
@@ -38,7 +40,7 @@ test "official blueprints are available in canonical order" {
 test "embedded api-nestjs-monorepo bundle matches source resources" {
     let finder = OfficialBlueprintFinder.new()
     let bundle = finder.bundle("api-nestjs-monorepo") ?? return assert false
-    assert bundle.assets.len() == 50
+    assert bundle.assets.len() == 51
     assert_embedded_asset(bundle, "_root_/.dockerignore", "becbba9bc11fe1cdeeb7126b0b26ed35a6a021726477d44db287dcc6e65deab0", 420u32, true)
     assert_embedded_asset(bundle, "_root_/.env", "3808f042349b95595be4ef4d9b3880afb715a74c9d2f0ae88deee134679d82a3", 420u32, true)
     assert_embedded_asset(bundle, "_root_/.env.dev", "3808f042349b95595be4ef4d9b3880afb715a74c9d2f0ae88deee134679d82a3", 420u32, true)
@@ -57,6 +59,7 @@ test "embedded api-nestjs-monorepo bundle matches source resources" {
     assert_embedded_asset(bundle, "app-files/app.main.teso", "7b0d5bdceeb99838802e360785ebe2cf0c50c03f12a55700fad85e8e0c25d89d", 420u32, true)
     assert_embedded_asset(bundle, "app-files/app.module.teso", "2a03a462005ace4a14bf734e9d1796a09fc3c47fceda2227558ae73aed214b62", 420u32, true)
     assert_embedded_asset(bundle, "app-files/app.tsconfig.json.teso", "e20930738c9777d68ff6e6f7276cfa11aac11ee7b3f01981116f9dcf8ce3f2ec", 420u32, true)
+    assert_embedded_asset(bundle, "blueprint.json", "6be0032845f49e6b07d6a681d6d615a5724f0d6d2c530c8aeb91567af12bd259", 420u32, true)
     assert_embedded_asset(bundle, "domain-model-files/typescript.common.classes.teso", "83e264fd79c74690381a0a79138adb9710bfe7021a65ad66ee3caf0f2b18a6a8", 420u32, true)
     assert_embedded_asset(bundle, "domain-model-files/typescript.common.functions.teso", "b5f1c312b580a4a3f2787a8528aa06226ff440f1fb377e90558cf6cf31c92d26", 420u32, true)
     assert_embedded_asset(bundle, "domain-model-files/typescript.domain.classes.teso", "36e4602c8c85e7e8510eb375e80efef2d90e0160f5c973038439dddc67b3aaec", 420u32, true)
@@ -94,7 +97,7 @@ test "embedded api-nestjs-monorepo bundle matches source resources" {
 test "embedded api-springboot-monorepo bundle matches source resources" {
     let finder = OfficialBlueprintFinder.new()
     let bundle = finder.bundle("api-springboot-monorepo") ?? return assert false
-    assert bundle.assets.len() == 42
+    assert bundle.assets.len() == 43
     assert_embedded_asset(bundle, "_root_/.dockerignore", "1bbebc73442875b0bd20b50a77218977b2cc6499da01f24bec8485ae5e93f269", 420u32, true)
     assert_embedded_asset(bundle, "_root_/.gitignore", "fade0529b9e0a4062805da4fcd096f9b06cb3d0ce55d9a1e18b6120cb68f09a5", 420u32, true)
     assert_embedded_asset(bundle, "_root_/Dockerfile", "d7b3a0f068d56d8aba0a3bcab3d3f76f926844ca004145546df1d39fdede0d73", 420u32, true)
@@ -111,6 +114,7 @@ test "embedded api-springboot-monorepo bundle matches source resources" {
     assert_embedded_asset(bundle, "base-service-files/settings.gradle.teso", "0c712a1bd5e424720dae4919d78a7c5789e1a09dc2302f83cc6a5ec88d6a57fe", 420u32, true)
     assert_embedded_asset(bundle, "base-service-files-src/App.java.teso", "986f29f9844ee2b712318a7928335d6d9fb9ad4d79ea4e03848e8d409316ae4f", 420u32, true)
     assert_embedded_asset(bundle, "base-service-files-src/AppConfig.java.teso", "237f4ea946787c254b2839eddcdc975883eac2292f855dac792080ce14ff314e", 420u32, true)
+    assert_embedded_asset(bundle, "blueprint.json", "3714024bbad13f2130e77d6945e880f17947ed0cdd0b98b190e6071f0dd9f924", 420u32, true)
     assert_embedded_asset(bundle, "common-type-files/CodedValue.java.teso", "9f05137669f77c7d7a0f43aed52bc7901409ac9c1ebe5ce3dcfc975429895fda", 420u32, true)
     assert_embedded_asset(bundle, "common-type-files/ExtendedReference.java.teso", "117be128730db6cb221325498bf862ef4b7af4c1b1f926d601c826c7d93c5403", 420u32, true)
     assert_embedded_asset(bundle, "common-type-files/Reference.java.teso", "1999a32f40f6d6f7c2241caf1b9efaeace81d927416d6d21f4ba0ac70fd43b66", 420u32, true)
@@ -139,10 +143,37 @@ test "embedded api-springboot-monorepo bundle matches source resources" {
     assert_embedded_asset(bundle, "service-files/{{service.name}}.java.teso", "3da57c59df1ec92fedd47fdb366ef06e6821999a97f18d9d80894f56b0af8010", 420u32, true)
 }
 
+test "embedded playground-mock-backend-js bundle matches source resources" {
+    let finder = OfficialBlueprintFinder.new()
+    let bundle = finder.bundle("playground-mock-backend-js") ?? return assert false
+    assert bundle.assets.len() == 8
+    assert_embedded_asset(bundle, "app.teso", "62cb09603d5b7e4aae6ab2ddf67ef2105ed7777fbb64451f46220949f2125c6a", 420u32, true)
+    assert_embedded_asset(bundle, "blueprint.json", "ff2052efacf6cffa5391c63fb1690d9d47449738c50ed979cca24a2fd3192e4b", 420u32, true)
+    assert_embedded_asset(bundle, "logic-js.functions.teso", "dd8156b1426e186f1f026e4b4f6d2e3f40baff38b17ac573a920270b25e75d58", 420u32, true)
+    assert_embedded_asset(bundle, "main.ss", "4450a4d364158d08f94d6884dd5b6d2c0a1b30d1cf0be0434cddad02766e5a61", 420u32, true)
+    assert_embedded_asset(bundle, "package.teso", "05d7408ab51e63e850c74a8f79c14e03d76777d9a831a1202d071902342ed672", 420u32, true)
+    assert_embedded_asset(bundle, "readme.teso", "90cbe7c950d0c50d139cee010590b2cbf8198bb6eccd2d28c5abc1eed41d4afd", 420u32, true)
+    assert_embedded_asset(bundle, "server.teso", "84c26d3aba604487eeca705ecb2d2981612212dbaac3165977ed0363c0249726", 420u32, true)
+    assert_embedded_asset(bundle, "types.teso", "89d429d2582ea3d778d1f456f36fcb322a514665e3cc5f7cdbcc89f79b61e91d", 420u32, true)
+}
+
+test "embedded playground-mock-ui-js bundle matches source resources" {
+    let finder = OfficialBlueprintFinder.new()
+    let bundle = finder.bundle("playground-mock-ui-js") ?? return assert false
+    assert bundle.assets.len() == 7
+    assert_embedded_asset(bundle, "blueprint.json", "85fbf2a44c6906d0313d48505229930834a8e3c1fdf1edc3092e0c0a66f15e39", 420u32, true)
+    assert_embedded_asset(bundle, "index.teso", "43e8958a1861e1f2af61c456acaf033f7b4344ad65ed8e9bc1c5590e4ae24338", 420u32, true)
+    assert_embedded_asset(bundle, "main.ss", "2c42c0fab04322e6b12882505f57adb2e72b868015d106f639ca7904ba328eef", 420u32, true)
+    assert_embedded_asset(bundle, "package.teso", "6096720b1548f9215f0b3c95bcc235d10895ff7e7b509ed9f566747094db6513", 420u32, true)
+    assert_embedded_asset(bundle, "readme.teso", "7d2037b88a0021f429a0dd8a0453ced22249ed6a15452563392f4b8e6ca71ba5", 420u32, true)
+    assert_embedded_asset(bundle, "styles.teso", "4383ded336fec8b99a525b180214071ab7c07b1a5480e0cba30f9d5a38fe61e4", 420u32, true)
+    assert_embedded_asset(bundle, "ui.teso", "265e37820325ba3f7fbc10d8056649bf8a8a6f986038fec32e5ed9e802c3f9c0", 420u32, true)
+}
+
 test "embedded web-react-app bundle matches source resources" {
     let finder = OfficialBlueprintFinder.new()
     let bundle = finder.bundle("web-react-app") ?? return assert false
-    assert bundle.assets.len() == 16
+    assert bundle.assets.len() == 17
     assert_embedded_asset(bundle, "_root_/.gitignore", "877c8d36f5cd89e476c871a393f3a3d6e7e31dad722a6ad719a90cb6df001e9e", 420u32, true)
     assert_embedded_asset(bundle, "_root_/index.html.teso", "74be14a785ff286113c4d0524ddc2d877335bc79b512f5934ce02db7486c6ac8", 420u32, true)
     assert_embedded_asset(bundle, "_root_/package.json.teso", "19ef8f9f27ef848a73f0714057b92e20c85d4069417b76ebb326c41e1b7a2514", 420u32, true)
@@ -151,6 +182,7 @@ test "embedded web-react-app bundle matches source resources" {
     assert_embedded_asset(bundle, "_root_/tsconfig.json", "6a776ebe81f4f58264b2085b9684feb4e7564259b8826b29f0e886df9802db3a", 420u32, true)
     assert_embedded_asset(bundle, "_root_/vite.config.ts", "0709465427668ae85ef999f63762d7a06fd92962363fe8cc142ad656d3548115", 420u32, true)
     assert_embedded_asset(bundle, "app.tsx.teso", "3e9673cc2fbb8ea3ffeb56769e1023ceee938a51d7f424be35ac5cfec5a9401a", 420u32, true)
+    assert_embedded_asset(bundle, "blueprint.json", "4813d973f2d76f8407163dd6b25070cc8541a40e86b5841f819a2555f0325616", 420u32, true)
     assert_embedded_asset(bundle, "entity.type.teso", "ab42971acb3a71d7509bd718ddfa631a92e170a1965caf68e7de04c79f702684", 420u32, true)
     assert_embedded_asset(bundle, "main.ss", "a1d2eae4687cbe5bce5c074937ca800d50f80c72ba01fa092161b0d15db6327a", 420u32, true)
     assert_embedded_asset(bundle, "main.tsx.teso", "e1c05d6a3ca205280b1e6a33ffeed3e62d32ff3baa1b371e943bcea0469d158d", 420u32, true)
@@ -163,7 +195,9 @@ test "embedded web-react-app bundle matches source resources" {
 
 test "embedded blueprint asset counts and SHA256 integrity" {
     let finder = OfficialBlueprintFinder.new()
-    assert_bundle_integrity(finder.bundle("api-nestjs-monorepo") ?? return assert false, 50)
-    assert_bundle_integrity(finder.bundle("api-springboot-monorepo") ?? return assert false, 42)
-    assert_bundle_integrity(finder.bundle("web-react-app") ?? return assert false, 16)
+    assert_bundle_integrity(finder.bundle("api-nestjs-monorepo") ?? return assert false, 51)
+    assert_bundle_integrity(finder.bundle("api-springboot-monorepo") ?? return assert false, 43)
+    assert_bundle_integrity(finder.bundle("playground-mock-backend-js") ?? return assert false, 8)
+    assert_bundle_integrity(finder.bundle("playground-mock-ui-js") ?? return assert false, 7)
+    assert_bundle_integrity(finder.bundle("web-react-app") ?? return assert false, 17)
 }

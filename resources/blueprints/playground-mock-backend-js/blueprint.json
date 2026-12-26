@@ -1,0 +1,289 @@
+{
+  "schemaVersion": 1,
+  "name": "playground-mock-backend-js",
+  "title": "Playground Mock Backend (JavaScript)",
+  "description": "Portable JavaScript mock backend with an in-memory store, simulated auth/HTTP, CRUD APIs, validation, rules, and flow endpoints; runs in the browser worker and Node.",
+  "kind": "api",
+  "language": "javascript",
+  "stack": "plain-js",
+  "playground": "api",
+  "entry": "app.js",
+  "simulated": true,
+  "outputs": [
+    "app.js",
+    "server.mjs",
+    "types.d.ts",
+    "README.md",
+    "package.json",
+    "MODEL.document"
+  ],
+  "features": [
+    {
+      "key": "entities",
+      "status": "full"
+    },
+    {
+      "key": "fields",
+      "status": "full"
+    },
+    {
+      "key": "defaults",
+      "status": "full"
+    },
+    {
+      "key": "unique",
+      "status": "full"
+    },
+    {
+      "key": "derivedProperties",
+      "status": "partial"
+    },
+    {
+      "key": "validation",
+      "status": "full"
+    },
+    {
+      "key": "invariants",
+      "status": "full"
+    },
+    {
+      "key": "apis.create",
+      "status": "full"
+    },
+    {
+      "key": "apis.update",
+      "status": "full"
+    },
+    {
+      "key": "apis.delete",
+      "status": "full"
+    },
+    {
+      "key": "apis.getById",
+      "status": "full"
+    },
+    {
+      "key": "apis.list",
+      "status": "full"
+    },
+    {
+      "key": "apis.listByCustomProperties",
+      "status": "full"
+    },
+    {
+      "key": "apis.getByCustomProperties",
+      "status": "full"
+    },
+    {
+      "key": "apis.customLogic",
+      "status": "full",
+      "note": "CodeLogic rendered to synchronous JavaScript and executed for custom mutation/get/list APIs; external HTTP/DB/notify/publish are simulated; raw and needs-review statements return 501"
+    },
+    {
+      "key": "apis.pushData",
+      "status": "partial",
+      "note": "simulated subscriptions expose snapshot + change events at /subscribe and /subscribe-list"
+    },
+    {
+      "key": "apis.moduleLevel",
+      "status": "full"
+    },
+    {
+      "key": "protocols.rest",
+      "status": "full"
+    },
+    {
+      "key": "protocols.graphql",
+      "status": "unsupported",
+      "note": "definition exposed in MODEL.document; REST routes only"
+    },
+    {
+      "key": "protocols.grpc",
+      "status": "unsupported",
+      "note": "definition exposed in MODEL.document; REST routes only"
+    },
+    {
+      "key": "flows.lifecycle",
+      "status": "full"
+    },
+    {
+      "key": "flows.workflow",
+      "status": "exposed",
+      "note": "full flow document exposed via /api/v1/flows; lifecycle transitions execute"
+    },
+    {
+      "key": "flows.stateActions",
+      "status": "exposed",
+      "note": "full actions exposed in MODEL.document; lifecycle transitions execute"
+    },
+    {
+      "key": "flows.transitionActions",
+      "status": "exposed",
+      "note": "full actions exposed in MODEL.document; lifecycle transitions execute"
+    },
+    {
+      "key": "rules.conditional",
+      "status": "full"
+    },
+    {
+      "key": "rules.constraint",
+      "status": "full"
+    },
+    {
+      "key": "rules.formula",
+      "status": "full"
+    },
+    {
+      "key": "rules.scoring",
+      "status": "full"
+    },
+    {
+      "key": "rules.classification",
+      "status": "full"
+    },
+    {
+      "key": "rules.decisionTable",
+      "status": "full"
+    },
+    {
+      "key": "rules.decisionTree",
+      "status": "exposed",
+      "note": "full decision tree exposed in MODEL.document and /api/v1/rules"
+    },
+    {
+      "key": "rules.matching",
+      "status": "exposed",
+      "note": "full matching/ranking clauses exposed in MODEL.document and /api/v1/rules"
+    },
+    {
+      "key": "rules.composition",
+      "status": "exposed",
+      "note": "full composition calls exposed in MODEL.document and /api/v1/rules"
+    },
+    {
+      "key": "dtos",
+      "status": "full",
+      "note": "DTO fields and APIs execute as model collections; full projection metadata in MODEL.document"
+    },
+    {
+      "key": "embeddedTypes",
+      "status": "exposed",
+      "note": "full metadata in MODEL.document; validated as nested objects"
+    },
+    {
+      "key": "uiViews",
+      "status": "exposed",
+      "note": "full UIViews exposed in MODEL.document and /api/v1/ui-views"
+    },
+    {
+      "key": "printables",
+      "status": "exposed",
+      "note": "full printables exposed in MODEL.document and /api/v1/printables"
+    },
+    {
+      "key": "configs",
+      "status": "exposed",
+      "note": "full configs exposed in MODEL.document and /api/v1/configs"
+    },
+    {
+      "key": "hierarchies",
+      "status": "exposed",
+      "note": "full hierarchy operations exposed in MODEL.document and /api/v1/hierarchies"
+    },
+    {
+      "key": "agents",
+      "status": "exposed",
+      "note": "full agents exposed in MODEL.document and /api/v1/agents"
+    },
+    {
+      "key": "codeLogic",
+      "status": "full",
+      "note": "entity/DTO/module CodeLogic rendered to JavaScript and executed; full AST remains in MODEL.document"
+    },
+    {
+      "key": "sections.apis",
+      "status": "full"
+    },
+    {
+      "key": "sections.import",
+      "status": "exposed"
+    },
+    {
+      "key": "sections.export",
+      "status": "exposed"
+    },
+    {
+      "key": "sections.cache",
+      "status": "exposed"
+    },
+    {
+      "key": "sections.rateLimit",
+      "status": "exposed"
+    },
+    {
+      "key": "sections.search",
+      "status": "exposed"
+    },
+    {
+      "key": "sections.media",
+      "status": "exposed"
+    },
+    {
+      "key": "sections.fixtures",
+      "status": "exposed"
+    },
+    {
+      "key": "sections.analytics",
+      "status": "exposed"
+    },
+    {
+      "key": "sections.errorPolicy",
+      "status": "exposed"
+    },
+    {
+      "key": "sections.versioned",
+      "status": "exposed"
+    },
+    {
+      "key": "sections.jobs",
+      "status": "exposed"
+    },
+    {
+      "key": "simulation.storage",
+      "status": "full"
+    },
+    {
+      "key": "simulation.http",
+      "status": "full",
+      "note": "synchronous simulated HTTP handler via createApp({ http })"
+    },
+    {
+      "key": "simulation.auth",
+      "status": "full"
+    },
+    {
+      "key": "simulation.clock",
+      "status": "full"
+    },
+    {
+      "key": "simulation.db",
+      "status": "full",
+      "note": "in-memory collections; DB-RAW/DB-PROC hooks available"
+    },
+    {
+      "key": "simulation.notify",
+      "status": "full",
+      "note": "notification events recorded and forwarded to createApp({ notify })"
+    },
+    {
+      "key": "simulation.publish",
+      "status": "full",
+      "note": "published events recorded and forwarded to createApp({ publish })"
+    }
+  ],
+  "notes": [
+    "Simulation only: in-memory storage, JWT object, direct handle(request); no network, real DB, or process access.",
+    "MODEL.document and GET /api/v1/document expose the full lossless ModelSpace document (CodeLogic ASTs, workflows, DTOs, UIViews, printables, configs, hierarchies, agents, attached sections, APIs, source spans).",
+    "CodeLogic is rendered to JavaScript at generation time; external HTTP, raw SQL/procedures, notifications, and events are simulated synchronously and observable at GET /api/v1/events."
+  ]
+}

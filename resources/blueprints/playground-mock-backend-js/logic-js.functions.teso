@@ -1,0 +1,234 @@
+: func renderLogicBody(method)
+: set js_quote_comma_paren = '", ('
+: set js_arrow_pred = '", ((o) => ('
+: set js_reduce_source = ', ('
+: set js_reduce_tail = '), ('
+: for line in method.logic-lines
+: if line.parent-kind == "raw" or line.parent-kind == "needs-review"
+: else-if line.is-close
+: if line.closing-kind == "if" or line.closing-kind == "for" or line.closing-kind == "while" or line.closing-kind == "try" or line.closing-kind == "switch" or line.closing-kind == "when" or line.closing-kind == "#if" or line.closing-kind == "compilerif"
+}
+: else-if line.closing-kind == "db" or line.closing-kind == "db-raw" or line.closing-kind == "db-proc-call"
+: if line.merged-db-raw-result-let-name
+var {{ line.merged-db-raw-result-let-name }} = __builder.run();
+: else
+__builder.run();
+: end-if
+: else-if line.closing-kind == "db-update"
+__builder.run();
+: else-if line.closing-kind == "http" or line.closing-kind == "websocket" or line.closing-kind == "http-graphql" or line.closing-kind == "grpc" or line.closing-kind == "http-raw"
+: if line.merged-db-raw-result-let-name
+var {{ line.merged-db-raw-result-let-name }} = __builder.run();
+: else
+__builder.run();
+: end-if
+: else-if line.closing-kind == "notify" or line.closing-kind == "publish"
+__builder.run();
+: else-if line.closing-kind == "transaction"
+__commitTransaction();
+} catch (__txErr) {
+__rollbackTransaction();
+throw __txErr;
+}
+: end-if
+: else-if line.parent-kind == "sql"
+__builder.sqlLine({{ line.expression | json-string }});
+: else-if line.kind == "assign" and line.parent-kind == "params"
+__builder.param("{{ line.assign-lhs }}", ({{ line.assign-rhs }}));
+: else-if line.kind == "assign" and (line.parent-kind == "path" or line.parent-kind == "query" or line.parent-kind == "headers" or line.parent-kind == "body" or line.parent-kind == "variables" or line.parent-kind == "payload" or line.parent-kind == "metadata" or line.parent-kind == "data")
+__builder.{{ line.parent-kind }}("{{ line.assign-lhs }}", ({{ line.assign-rhs }}));
+: else-if line.kind == "set"
+__builder.set("{{ line.expression | replace(" = ", js_quote_comma_paren) }}));
+: else-if line.kind == "if"
+if ({{ line.condition | replace(" AND ", " && ") + replace(" OR ", " || ") }}) {
+: else-if line.kind == "elseif"
+} else if ({{ line.condition | replace(" AND ", " && ") + replace(" OR ", " || ") }}) {
+: else-if line.kind == "else"
+} else {
+: else-if line.kind == "for"
+for (const {{ line.for-item }} of {{ line.for-collection }}) {
+: else-if line.kind == "while"
+while ({{ line.condition | replace(" AND ", " && ") + replace(" OR ", " || ") }}) {
+: else-if line.kind == "try"
+try {
+: else-if line.kind == "catch"
+} catch ({{ line.catch-variable }}) {
+: else-if line.kind == "finally"
+} finally {
+: else-if line.kind == "switch"
+switch ({{ line.switch-subject }}) {
+: else-if line.kind == "case"
+case {{ line.case-value }}:
+: else-if line.kind == "default"
+default:
+: else-if line.kind == "break"
+break;
+: else-if line.kind == "continue"
+continue;
+: else-if line.kind == "return"
+: if line.return-expression
+return ({{ line.return-expression | replace(" AND ", " && ") + replace(" OR ", " || ") }});
+: else
+return;
+: end-if
+: else-if line.kind == "throw"
+throw ({{ line.throw-expression | replace(" AND ", " && ") + replace(" OR ", " || ") }});
+: else-if line.kind == "call"
+try {
+{{ line.call-expression | replace("super.", "__super.") }};
+} catch (__callErr) {
+if (__callErr && __callErr.name === "ReferenceError") {
+__simulatedCall({{ line.call-expression | json-string }});
+} else {
+throw __callErr;
+}
+}
+: else-if line.kind == "expr"
+try {
+{{ line.expression | replace("super.", "__super.") }};
+} catch (__exprErr) {
+if (__exprErr && __exprErr.name === "ReferenceError") {
+__simulatedCall({{ line.expression | json-string }});
+} else {
+throw __exprErr;
+}
+}
+: else-if line.kind == "assign"
+: if line.assign-lhs contains "." or line.assign-lhs contains "["
+{{ line.assign-lhs }} = {{ line.assign-rhs | replace(" AND ", " && ") + replace(" OR ", " || ") }};
+: else
+var {{ line.assign-lhs }} = {{ line.assign-rhs | replace(" AND ", " && ") + replace(" OR ", " || ") }};
+: end-if
+: else-if line.kind == "let"
+: if line.parent-kind == "notify" or line.parent-kind == "publish"
+: if line.expression == "_"
+var {{ line.let-name }} = __builder.run();
+: else
+var {{ line.let-name }} = {{ line.expression }};
+: end-if
+: else-if line.expression == "_"
+var {{ line.let-name }} = __pipe;
+: else
+var {{ line.let-name }} = {{ line.expression | replace(" AND ", " && ") + replace(" OR ", " || ") }};
+: end-if
+: else-if line.kind == "pipe"
+var __pipe = __toArray({{ line.expression }});
+: else-if line.kind == "filter"
+__pipe = __filter(__pipe, ({{ line.lambda-param }}) => ({{ line.lambda-body | replace(" AND ", " && ") + replace(" OR ", " || ") }}));
+: else-if line.kind == "map" or line.kind == "select"
+__pipe = __map(__pipe, ({{ line.lambda-param }}) => ({{ line.lambda-body | replace(" AND ", " && ") + replace(" OR ", " || ") }}));
+: else-if line.kind == "reduce"
+__pipe = __reduce({{ line.expression | replace(" -> (", js_reduce_source) + replace(") -> ", ") => (") + replace(" -> ", js_reduce_tail) }}));
+: else-if line.kind == "match"
+var __match = ({{ line.expression }});
+var __matchDone = false;
+: else-if line.kind == "when"
+: if line.expression == "_"
+if (!__matchDone) {
+__matchDone = true;
+: else
+if (!__matchDone && __match === ({{ line.expression }})) {
+__matchDone = true;
+: end-if
+: else-if line.kind == "endmatch"
+: else-if line.kind == "db"
+var __builder = __dbStart({{ line.expression | json-string }});
+: else-if line.kind == "db-raw"
+var __builder = __dbStartRaw({{ line.expression | json-string }});
+: else-if line.kind == "db-proc-call"
+var __builder = __dbStartProc({{ line.expression | json-string }});
+: else-if line.kind == "db-update"
+var __builder = __dbUpdateFromText({{ line.expression | json-string }}, function() { {{ line.expression | replace(" -> ", ": return (") }}); });
+: else-if line.kind == "db-delete"
+__dbDeleteFromText({{ line.expression | json-string }}, function() { {{ line.expression | replace(" -> ", ": return (") }}); });
+: else-if line.kind == "db-insert"
+__dbInsert("{{ line.expression | replace(" -> ", js_quote_comma_paren) }}));
+: else-if line.kind == "where"
+__builder.where((({{ line.expression | replace(" -> ", ") => (") }})));
+: else-if line.kind == "include"
+__builder.include({{ line.expression | json-string }});
+: else-if line.kind == "order-by"
+__builder.orderBy({{ line.expression | json-string }});
+: else-if line.kind == "skip"
+__builder.skip({{ line.expression }});
+: else-if line.kind == "take"
+__builder.take({{ line.expression }});
+: else-if line.kind == "group-by"
+__builder.groupBy((({{ line.expression | replace(" -> ", ") => (") }})));
+: else-if line.kind == "aggregate"
+__builder.aggregate({{ line.expression | json-string }});
+: else-if line.kind == "to-list"
+__builder.toList();
+: else-if line.kind == "first"
+__builder.first();
+: else-if line.kind == "single"
+__builder.single();
+: else-if line.kind == "http"
+var __builder = __httpStart("http", {{ line.expression | json-string }});
+: else-if line.kind == "websocket"
+var __builder = __httpStart("websocket", {{ line.expression | json-string }});
+: else-if line.kind == "http-graphql"
+var __builder = __httpStart("http-graphql", {{ line.expression | json-string }});
+: else-if line.kind == "grpc"
+var __builder = __httpStart("grpc", {{ line.expression | json-string }});
+: else-if line.kind == "http-raw"
+var __builder = __httpStart("http-raw", {{ line.expression | json-string }});
+: else-if line.kind == "auth"
+__builder.auth({{ line.expression | json-string }});
+: else-if line.kind == "expect"
+__builder.expect({{ line.expression }});
+: else-if line.kind == "note" and (line.parent-kind == "http" or line.parent-kind == "http-raw" or line.parent-kind == "websocket" or line.parent-kind == "http-graphql" or line.parent-kind == "grpc")
+__builder.note({{ line.expression | json-string }});
+: else-if line.kind == "query"
+: else-if line.kind == "variables"
+: else-if line.kind == "payload"
+: else-if line.kind == "metadata"
+: else-if line.kind == "body"
+: else-if line.kind == "data"
+: else-if line.kind == "path"
+: else-if line.kind == "headers"
+: else-if line.kind == "params"
+: else-if line.kind == "sql"
+: else-if line.kind == "raw"
+: else-if line.kind == "notify"
+var __builder = __notifyStart({{ line.expression | json-string }});
+: else-if line.kind == "publish"
+var __builder = __publishStart({{ line.expression | json-string }});
+: else-if line.kind == "to" or line.kind == "subject" or line.kind == "title" or line.kind == "message" or line.kind == "priority" or line.kind == "severity" or line.kind == "channel" or line.kind == "template"
+__builder.{{ line.kind }}({{ line.expression | json-string }});
+: else-if line.kind == "transaction"
+__beginTransaction();
+try {
+: else-if line.kind == "savepoint"
+__savepoint({{ line.expression | json-string }});
+: else-if line.kind == "commit"
+__commit();
+: else-if line.kind == "rollback"
+__rollback({{ line.expression | json-string }});
+: else-if line.kind == "db-env"
+__dbEnv({{ line.expression | json-string }});
+: else-if line.kind == "needs-review"
+throw __unsupported("NEEDS-REVIEW: " + {{ line.expression | json-string }});
+: else-if line.kind == "raw" and line.parent-kind == "http-raw"
+: else-if line.kind == "raw"
+throw __unsupported("RAW: " + {{ line.expression | json-string }});
+: else-if line.kind == "note"
+__note({{ line.expression | json-string }});
+: else-if line.kind == "#if" or line.kind == "compilerif"
+if (__flag({{ line.expression | json-string }})) {
+: else-if line.kind == "#else" or line.kind == "compilerelse"
+} else {
+: else-if line.kind == "#endif" or line.kind == "compilerendif"
+}
+: else-if line.kind == "unknown"
+: if line.parent-kind == "query"
+__builder.queryLine({{ line.expression | json-string }});
+: else
+throw __unsupported("unknown CodeLogic statement: " + {{ line.expression | json-string }});
+: end-if
+: else-if line.kind == "close"
+: else
+throw __unsupported("unsupported CodeLogic statement: {{ line.kind }}");
+: end-if
+: end-for
+: end-func

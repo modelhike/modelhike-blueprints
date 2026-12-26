@@ -1,0 +1,7 @@
+namespace modelhike_blueprints
+
+/// Convenience accessor for the embedded `blueprint.json` manifest.
+pub fn OfficialBlueprintFinder.capabilities(f: OfficialBlueprintFinder, name: str) -> Option<modelhike.BlueprintCapabilities> {
+    if f.bundle(name) is .Some(bundle) { return bundle.capabilities() }
+    .None
+}

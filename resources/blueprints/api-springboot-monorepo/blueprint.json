@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "name": "api-springboot-monorepo",
+  "title": "Spring Boot Reactive API Monorepo",
+  "description": "Spring Boot WebFlux + GraphQL + MongoDB/R2DBC reactive API scaffold with Gradle wrapper and Docker Compose.",
+  "kind": "api",
+  "language": "java",
+  "stack": "spring-boot",
+  "playground": "none",
+  "entry": "main.ss",
+  "simulated": false,
+  "outputs": [
+    "base-services",
+    "graphql-schema",
+    "controllers",
+    "models",
+    "repositories",
+    "crud",
+    "services",
+    "docker",
+    "gradle-wrapper"
+  ],
+  "features": [
+    {
+      "key": "entities",
+      "status": "full"
+    },
+    {
+      "key": "fields",
+      "status": "full"
+    },
+    {
+      "key": "validation",
+      "status": "full"
+    },
+    {
+      "key": "dtos",
+      "status": "full"
+    },
+    {
+      "key": "embeddedTypes",
+      "status": "full"
+    },
+    {
+      "key": "apis.create",
+      "status": "full"
+    },
+    {
+      "key": "apis.update",
+      "status": "full"
+    },
+    {
+      "key": "apis.delete",
+      "status": "full"
+    },
+    {
+      "key": "apis.getById",
+      "status": "full"
+    },
+    {
+      "key": "apis.list",
+      "status": "full"
+    },
+    {
+      "key": "apis.listByCustomProperties",
+      "status": "full"
+    },
+    {
+      "key": "apis.getByCustomProperties",
+      "status": "unsupported"
+    },
+    {
+      "key": "apis.customLogic",
+      "status": "full"
+    },
+    {
+      "key": "apis.pushData",
+      "status": "unsupported"
+    },
+    {
+      "key": "apis.moduleLevel",
+      "status": "none"
+    },
+    {
+      "key": "flows.lifecycle",
+      "status": "none"
+    },
+    {
+      "key": "flows.workflow",
+      "status": "none"
+    },
+    {
+      "key": "rules.conditional",
+      "status": "none"
+    },
+    {
+      "key": "rules.constraint",
+      "status": "none"
+    },
+    {
+      "key": "rules.formula",
+      "status": "none"
+    },
+    {
+      "key": "rules.scoring",
+      "status": "none"
+    },
+    {
+      "key": "rules.classification",
+      "status": "none"
+    },
+    {
+      "key": "rules.decisionTable",
+      "status": "none"
+    },
+    {
+      "key": "rules.decisionTree",
+      "status": "none"
+    },
+    {
+      "key": "rules.matching",
+      "status": "none"
+    },
+    {
+      "key": "uiViews",
+      "status": "none"
+    },
+    {
+      "key": "printables",
+      "status": "none"
+    },
+    {
+      "key": "configs",
+      "status": "none"
+    },
+    {
+      "key": "hierarchies",
+      "status": "none"
+    },
+    {
+      "key": "agents",
+      "status": "none"
+    },
+    {
+      "key": "codeLogic",
+      "status": "partial"
+    },
+    {
+      "key": "simulation",
+      "status": "none"
+    }
+  ],
+  "notes": [
+    "Custom-logic operations emit application-specific Java stubs; review authentication, CORS, secrets, and persistence before production."
+  ]
+}

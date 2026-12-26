@@ -23,10 +23,16 @@ priv struct PgBlueprintAssignment {
     pub blueprint: str,
 }
 
+priv struct PgBlueprintCapability {
+    pub name: str,
+    pub capabilities: modelhike.BlueprintCapabilities,
+}
+
 priv struct PgBlueprintGeneration {
     pub plan: modelhike.ArtifactPlan,
     pub assignments: Vec<PgBlueprintAssignment>,
     pub available: Vec<str>,
+    pub capabilities: Vec<PgBlueprintCapability>,
     pub diagnostics: Vec<modelhike.Diagnostic>,
     pub has_errors: bool,
 }
@@ -888,6 +894,18 @@ priv fn Playground.bundle_named(bundles: Vec<modelhike.BlueprintAssetBundle>, na
     .None
 }
 
+priv fn Playground.blueprint_capabilities(bundles: Vec<modelhike.BlueprintAssetBundle>) -> Vec<PgBlueprintCapability> {
+    let out = Vec.new<PgBlueprintCapability>()
+    for name in Playground.available_names(bundles) {
+        if Playground.bundle_named(bundles, name) is .Some(bundle) {
+            if bundle.capabilities() is .Some(caps) {
+                out.push(PgBlueprintCapability { name: name.clone(), capabilities: caps })
+            }
+        }
+    }
+    out
+}
+
 priv fn Playground.blueprint_options(opts_text: str) -> PgBlueprintOptions {
     let opts = PgBlueprintOptions { requested: .None, containers: Vec.new<str>(), file: .None }
     for line in opts_text.split("\n") {
@@ -929,6 +947,7 @@ priv fn Playground.generate_blueprints(text: str, bundles: Vec<modelhike.Bluepri
             plan: modelhike.ArtifactPlan.new(),
             assignments: Vec.new<PgBlueprintAssignment>(),
             available,
+            capabilities: Playground.blueprint_capabilities(bundles),
             diagnostics: initial_diagnostics,
             has_errors: true,
         }
@@ -992,6 +1011,7 @@ priv fn Playground.generate_blueprints(text: str, bundles: Vec<modelhike.Bluepri
         plan: combined,
         assignments,
         available,
+        capabilities: Playground.blueprint_capabilities(bundles),
         diagnostics: final_diagnostics,
         has_errors,
     }
@@ -1052,12 +1072,17 @@ priv fn Playground.blueprint_metadata_json(generation: PgBlueprintGeneration, re
         Playground.json_str("container", a.container),
         Playground.json_str("blueprint", a.blueprint),
     ].to_vec()) }
+    let capability_fields = Vec.new<modelhike.JsonField>()
+    for capability in generation.capabilities {
+        capability_fields.push(modelhike.JsonField.new(capability.name.clone(), capability.capabilities.to_json_value()))
+    }
     modelhike.JsonValue.object([
         Playground.json_str("method", "blueprint"),
         modelhike.JsonField.new("availableBlueprints", modelhike.JsonValue.str_array(generation.available)),
         Playground.json_nullable("requestedBlueprint", requested),
         modelhike.JsonField.new("assignments", .Array(move assignments)),
         modelhike.JsonField.new("files", .Array(move files)),
+        modelhike.JsonField.new("blueprintCapabilities", modelhike.JsonValue.object(move capability_fields)),
         Playground.json_str("tree", tree),
         Playground.json_u64("fileCount", file_count),
         Playground.json_u64("totalBytes", total_bytes),

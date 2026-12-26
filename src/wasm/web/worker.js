@@ -1,7 +1,9 @@
 // ModelHike playground Web Worker: loads the pinned WASM module once and
-// serves versioned requests (parse/inspect/verify/step/blueprint/
-// blueprint-file/cancel) with request IDs, stale-response invalidation, and
-// budget caps. Offline only — no network, no filesystem, no telemetry.
+// serves versioned requests (parse/inspect/explain/verify/step/blueprint/
+// blueprint-file/api/cancel) with request IDs, stale-response invalidation,
+// and budget caps. Offline only — no network, no filesystem, no telemetry.
+// The `api` method runs the generated playground-mock-backend-js app.js in the worker's native
+// JavaScript engine with simulated in-memory storage and HTTP.
 'use strict';
 
 const PROTOCOL_VERSION = 1;
@@ -13,6 +15,7 @@ let wasmExports = null;
 let wasmReady = null;
 let currentRequestId = 0;
 let cancelled = new Set();
+let apiApps = new Map();
 
 async function loadModule(wasmBytes) {
     const mod = new WebAssembly.Module(wasmBytes);
@@ -55,6 +58,94 @@ function runSync(method, modelText, eventsText, optionsText) {
     }
 }
 
+function apiOptions(optionsText) {
+    let options = optionsText ? String(optionsText) : '';
+    if (!/(^|\n)\s*blueprint\s*=/.test(options)) {
+        options = 'blueprint=playground-mock-backend-js\n' + options;
+    }
+    return options.endsWith('\n') ? options : options + '\n';
+}
+
+function evaluateAppModule(source) {
+    const exported = [];
+    let transformed = source.replace(/^export\s+(const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/gm, (match, kind, name) => {
+        exported.push(name);
+        return kind + ' ' + name;
+    });
+    const factory = new Function(transformed + '\nreturn { ' + exported.map(name => name + ': ' + name).join(', ') + ' };');
+    return factory();
+}
+
+async function loadApiApp(modelText, optionsText) {
+    const options = apiOptions(optionsText);
+    const key = modelText + '\n---\n' + options;
+    if (apiApps.has(key)) return apiApps.get(key);
+    const metadata = runSync('blueprint', modelText, null, options);
+    if (metadata.error) throw new Error(metadata.error);
+    const meta = metadata.result || {};
+    if (meta.error) throw new Error(meta.error);
+    const errors = (meta.diagnostics || []).filter(d => d.severity === 'Error');
+    if (errors.length > 0) throw new Error(errors[0].message || 'blueprint generation failed');
+    const appFile = (meta.files || []).find(f => f.path === 'app.js' || f.path.endsWith('/app.js'));
+    if (!appFile) throw new Error('playground-mock-backend-js blueprint did not generate app.js');
+    const fetched = runSync('blueprint-file', modelText, null, options + 'file=' + appFile.path);
+    if (fetched.error) throw new Error(fetched.error);
+    const file = fetched.result || {};
+    if (file.error) throw new Error(file.error);
+    if (typeof file.content !== 'string') throw new Error('generated app.js has no text content');
+    const url = 'data:text/javascript;charset=utf-8,' + encodeURIComponent(file.content);
+    let mod;
+    try {
+        mod = await import(url);
+    } catch (err) {
+        mod = evaluateAppModule(file.content);
+    }
+    if (typeof mod.createApp !== 'function') throw new Error('generated app.js does not export createApp');
+    const entry = { app: mod.createApp() };
+    apiApps.set(key, entry);
+    if (apiApps.size > 8) {
+        const oldest = apiApps.keys().next().value;
+        apiApps.delete(oldest);
+    }
+    return entry;
+}
+
+async function handleApiMessage(msg, reply) {
+    currentRequestId = msg.requestId;
+    const budget = Math.min(msg.budgetMs || DEFAULT_BUDGET_MS, 10000);
+    const start = Date.now();
+    try {
+        const entry = await loadApiApp(String(msg.modelBytes || ''), msg.optionsText ? String(msg.optionsText) : null);
+        const runStart = Date.now();
+        if (msg.reset) entry.app.reset();
+        const request = msg.apiRequest && typeof msg.apiRequest === 'object'
+            ? msg.apiRequest
+            : { method: 'GET', path: '/api/v1/state' };
+        const response = await entry.app.handle(request);
+        const elapsedMs = Date.now() - start;
+        if (cancelled.has(msg.requestId)) {
+            cancelled.delete(msg.requestId);
+            reply({ requestId: msg.requestId, status: 'cancelled', elapsedMs });
+            return;
+        }
+        if (msg.requestId !== currentRequestId) return;
+        if (Date.now() - runStart > budget) {
+            reply({ requestId: msg.requestId, status: 'timeout', elapsedMs, budgetMs: budget });
+            return;
+        }
+        reply({
+            requestId: msg.requestId,
+            status: 'ok',
+            method: 'api',
+            result: { status: response.status, body: response.body, state: entry.app.snapshot() },
+            elapsedMs,
+            scope: 'bounded'
+        });
+    } catch (err) {
+        reply({ requestId: msg.requestId, status: 'error', error: String(err && err.message ? err.message : err) });
+    }
+}
+
 // Message handling. `postMessage`/`onmessage` are injected by the host
 // environment (browser Worker or the Node smoke-test harness).
 function handleMessage(msg, reply) {
@@ -68,12 +159,16 @@ function handleMessage(msg, reply) {
         reply({ requestId, status: 'cancelled', cancelRequestId: msg.cancelRequestId });
         return;
     }
-    if (!['parse', 'inspect', 'explain', 'verify', 'step', 'replay', 'blueprint', 'blueprint-file'].includes(method)) {
+    if (!['parse', 'inspect', 'explain', 'verify', 'step', 'replay', 'blueprint', 'blueprint-file', 'api'].includes(method)) {
         reply({ requestId, status: 'error', error: 'unknown method ' + method });
         return;
     }
     if (!wasmExports) {
         reply({ requestId, status: 'error', error: 'wasm module not loaded' });
+        return;
+    }
+    if (method === 'api') {
+        handleApiMessage(msg, reply);
         return;
     }
     const effective = method === 'inspect' ? 'parse' : (method === 'replay' ? 'step' : method);

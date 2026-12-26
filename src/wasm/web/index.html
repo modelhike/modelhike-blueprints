@@ -283,6 +283,13 @@
   details.acc[open] > summary::before { transform: rotate(45deg); }
   details.acc > .body { padding: 2px 16px 16px; }
   .count { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .apiform { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+  .apiform label, .apibody { display: grid; gap: 4px; color: var(--muted); font-size: 11.5px; font-weight: 600; }
+  .apiform label.grow { flex: 1 1 220px; }
+  .apiform input, .apiform select, .apibody textarea { padding: 5px 7px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--elevated); color: var(--text); font: 500 12px var(--mono-font); }
+  .apiform label.grow input { width: 100%; }
+  .apibody { margin-top: 8px; }
+  .apibody textarea { width: 100%; min-height: 86px; resize: vertical; }
 
   /* graph */
   .graphwrap {
@@ -550,6 +557,7 @@
       <button type="button" data-act="mode" data-mode="simulate" aria-pressed="false"><span id="ic-sim" aria-hidden="true"></span>Simulate</button>
       <button type="button" data-act="mode" data-mode="model" aria-pressed="false"><span id="ic-model" aria-hidden="true"></span>Model</button>
       <button type="button" data-act="mode" data-mode="spec" aria-pressed="false"><span id="ic-spec" aria-hidden="true"></span>Spec &amp; Code</button>
+      <button type="button" data-act="mode" data-mode="api" aria-pressed="false">API</button>
     </nav>
     <span class="running" id="running" hidden><span class="spin" aria-hidden="true"></span>Running<button type="button" class="btn ghost sm" data-act="cancel">Cancel</button></span>
     <button type="button" class="btn primary" id="run" data-act="run" title="Run (Ctrl/⌘ + Enter)">Verify <kbd>⌘↵</kbd></button>
@@ -637,9 +645,10 @@
   const S = {
     fixtures: [], name: '', original: '', mode: 'verify', sub: 'explain', raw: false,
     opts: { custom: false },
-    res: { verify: null, parse: null, explain: null, step: null, blueprint: null },
+    res: { verify: null, parse: null, explain: null, step: null, blueprint: null, api: null },
     err: {}, ms: null, busy: false,
     sim: { events: [], inputs: {} },
+    api: { method: 'GET', path: '/api/v1/state', body: '{\n  "id": "t1",\n  "title": "Printer broken",\n  "urgency": 2,\n  "requester": { "ref": "u1", "display": "Alice" }\n}', role: '', busy: false },
     bp: { choice: 'auto', model: '', key: '', seq: 0, selected: null, file: null, cache: new Map(), collapsed: new Set(), loading: false, fileLoading: false, error: null, fileError: null },
     gmode: null, selected: null, zoom: null, graphW: 0,
     filter: 'all', query: '', expanded: new Set(), rtab: 'accepted', acc: {}
@@ -828,6 +837,9 @@
     S.gmode = null;
     S.expanded = new Set();
     S.bp.choice = 'auto';
+    S.res.api = null;
+    S.err.api = null;
+    S.api.busy = false;
     invalidateBlueprint();
     updateEditor();
     analyze();
@@ -850,8 +862,68 @@
     if (S.mode === 'verify') analyze();
     else if (S.mode === 'simulate') runStep();
     else if (S.mode === 'model') request('parse');
+    else if (S.mode === 'api') sendApi(false);
     else if (S.sub === 'blueprint') requestBlueprintMetadata(true);
     else { request(S.sub); }
+  }
+  function apiBlueprintName() {
+    const caps = (S.res.blueprint && S.res.blueprint.blueprintCapabilities) || {};
+    for (const name of Object.keys(caps)) {
+      if (caps[name] && caps[name].playground === 'api') return name;
+    }
+    return 'playground-mock-backend-js';
+  }
+  function sendApi(reset) {
+    if (S.api.busy) return;
+    let body;
+    if (S.api.method !== 'GET' && S.api.method !== 'DELETE' && S.api.body.trim()) {
+      try { body = JSON.parse(S.api.body); } catch (e) {
+        S.res.api = null;
+        S.err.api = 'Request body is not valid JSON: ' + e.message;
+        render();
+        return;
+      }
+    }
+    S.api.busy = true;
+    S.err.api = null;
+    render();
+    send('api', {
+      optionsText: 'blueprint=' + apiBlueprintName() + '\n',
+      apiRequest: { method: S.api.method, path: S.api.path, body: body, role: S.api.role || undefined },
+      reset: Boolean(reset)
+    }).then(msg => {
+      S.api.busy = false;
+      if (msg.status === 'ok' && msg.result && !msg.result.error) {
+        S.res.api = msg.result;
+        S.err.api = null;
+        S.ms = msg.elapsedMs;
+      } else {
+        S.res.api = null;
+        S.err.api = (msg.result && msg.result.error) || msg.error || msg.status || 'unknown error';
+      }
+      render();
+    });
+  }
+  function renderApi() {
+    const a = S.api;
+    let html = '<div class="card"><div class="gtool"><h3 style="margin:0">API request</h3><span class="pill">playground-mock-backend-js</span><span class="muted small">Runs the generated portable app.js in the worker with an in-memory store.</span></div>' +
+      '<div class="apiform">' +
+      '<label>Method<select id="api-method" data-api-field="method">' + ['GET', 'POST', 'PUT', 'DELETE'].map(m => '<option' + (a.method === m ? ' selected' : '') + '>' + m + '</option>').join('') + '</select></label>' +
+      '<label class="grow">Path<input id="api-path" data-api-field="path" value="' + esc(a.path) + '" spellcheck="false"></label>' +
+      '<label>Role<input id="api-role" data-api-field="role" value="' + esc(a.role) + '" placeholder="agent" spellcheck="false"></label>' +
+      '</div>' +
+      '<label class="apibody">Body<textarea id="api-body" data-api-field="body" rows="5" spellcheck="false">' + esc(a.body) + '</textarea></label>' +
+      '<div class="gtool" style="margin-top:8px;margin-bottom:0"><button type="button" class="btn primary" data-act="api-send"' + (a.busy ? ' disabled' : '') + '>' + (a.busy ? 'Sending…' : 'Send request') + '</button>' +
+      '<button type="button" class="btn" data-act="api-reset"' + (a.busy ? ' disabled' : '') + '>Reset store</button>' +
+      '<span class="spacer"></span></div>';
+    if (S.err.api) html += '<div style="margin-top:10px">' + errorBox('api', S.err.api) + '</div>';
+    const r = S.res.api;
+    if (r) {
+      html += '<div class="gtool" style="margin-top:12px"><span class="pill">HTTP ' + esc(String(r.status)) + '</span><span class="muted small">' + esc(r.status === 200 ? 'OK' : 'Check response body') + '</span></div>' +
+        '<div class="codebox api-result" style="white-space:pre;max-height:360px">' + esc(JSON.stringify(r.body, null, 2)) + '</div>' +
+        '<details class="acc" style="margin-top:8px"><summary>Store state</summary><div class="body"><div class="codebox" style="white-space:pre;max-height:360px">' + esc(JSON.stringify(r.state, null, 2)) + '</div></div></details>';
+    }
+    return html + '</div>';
   }
   function blueprintOptionsText(filePath) {
     let out = 'blueprint=' + (S.bp.choice === 'auto' ? 'auto' : S.bp.choice) + '\n';
@@ -967,6 +1039,7 @@
   function onEdit() {
     updateEditor();
     invalidateBlueprint();
+    if (S.res.api || S.err.api) { S.res.api = null; S.err.api = null; }
     if (S.mode === 'spec' && S.sub === 'blueprint') render();
     clearTimeout(editTimer);
     editTimer = setTimeout(() => {
@@ -1912,6 +1985,12 @@
     if ((m.assignments || []).length) {
       html += '<div class="chips bp-assign">' + m.assignments.map(a => '<span class="chip"><span class="k">' + esc(a.container) + '</span> → ' + esc(a.blueprint) + '</span>').join('') + '</div>';
     }
+    const capsAll = m.blueprintCapabilities || {};
+    const capsName = (m.requestedBlueprint && capsAll[m.requestedBlueprint]) ? m.requestedBlueprint : ((m.assignments || []).map(a => a.blueprint).find(n => capsAll[n]) || Object.keys(capsAll)[0]);
+    const caps = capsName ? capsAll[capsName] : null;
+    if (caps) {
+      html += '<div class="chips bp-assign"><span class="chip"><span class="k">blueprint</span> ' + esc(caps.title || capsName) + '</span><span class="chip"><span class="k">kind</span> ' + esc(caps.kind) + '</span><span class="chip"><span class="k">language</span> ' + esc(caps.language) + '</span><span class="chip"><span class="k">playground</span> ' + esc(caps.playground) + '</span></div>';
+    }
     const diags = m.diagnostics || [];
     if (diags.length) {
       html += '<div class="bp-diags">' + diags.map(d => '<div class="diagrow sev-' + esc(d.severity) + '"><span class="pill">' + esc(d.severity) + '</span>' + (d.code ? '<span class="pill mono">' + esc(d.code) + '</span>' : '') + '<span class="msg">' + esc(d.message) + '</span>' + lineBtn(d.line) + '</div>').join('') + '</div>';
@@ -1961,7 +2040,7 @@
 
   // ---------- raw ----------
   function renderRaw() {
-    const key = S.mode === 'verify' ? 'verify' : S.mode === 'simulate' ? 'step' : S.mode === 'model' ? 'parse' : S.sub;
+    const key = S.mode === 'verify' ? 'verify' : S.mode === 'simulate' ? 'step' : S.mode === 'model' ? 'parse' : S.mode === 'api' ? 'api' : S.sub;
     const r = S.res[key];
     if (!r) return S.err[key] ? errorBox(key, S.err[key]) : '<div class="empty">No result yet.</div>';
     const text = JSON.stringify(r, null, 2);
@@ -1981,7 +2060,7 @@
   // ---------- render ----------
   function renderChrome() {
     document.querySelectorAll('[data-act="mode"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === S.mode)));
-    $run.firstChild.textContent = S.mode === 'verify' ? 'Verify ' : 'Run ';
+    $run.firstChild.textContent = S.mode === 'verify' ? 'Verify ' : S.mode === 'api' ? 'Send ' : 'Run ';
     $('rawbtn').setAttribute('aria-pressed', String(S.raw));
     $('optdot').hidden = !S.opts.custom;
     updateEditor();
@@ -1993,6 +2072,7 @@
     else if (S.mode === 'verify') html = renderVerify();
     else if (S.mode === 'simulate') html = renderSimulate();
     else if (S.mode === 'model') html = renderModel();
+    else if (S.mode === 'api') html = renderApi();
     else html = renderSpec();
     $inspector.innerHTML = '<div class="stack">' + html + '</div>';
   }
@@ -2039,13 +2119,14 @@
     const items = [];
     S.fixtures.forEach((f, i) => items.push({ group: 'Models', label: f.name.replace(/\.modelhike$/, ''), run: () => { $fixture.value = String(i); loadFixture(f.name.replace(/\.modelhike$/, ''), f.content); } }));
     items.push({ group: 'Models', label: 'Blank model', run: () => { $fixture.value = 'blank'; loadFixture('__blank__', ''); } });
-    [['verify', 'Verify'], ['simulate', 'Simulate'], ['model', 'Model'], ['spec', 'Spec & Code']].forEach(p => {
+    [['verify', 'Verify'], ['simulate', 'Simulate'], ['model', 'Model'], ['spec', 'Spec & Code'], ['api', 'API']].forEach(p => {
       items.push({ group: 'Views', label: p[1], run: () => setMode(p[0]) });
     });
     items.push({ group: 'Views', label: 'Generated files', run: () => { S.mode = 'spec'; S.sub = 'blueprint'; ensureSpec(); render(); } });
     const states = (S.res.verify && S.res.verify.exploredStates) || [];
     states.forEach(s => items.push({ group: 'Verified states', label: '#' + s.index + ' ' + lcText(s.lifecycles), run: () => { S.mode = 'verify'; S.selected = s.index; S.expanded.add(s.index); render(); } }));
     items.push({ group: 'Actions', label: 'Run analysis', run: () => runActive() });
+    items.push({ group: 'Actions', label: 'Send API request', run: () => { setMode('api'); sendApi(false); } });
     items.push({ group: 'Actions', label: 'Bounds & verification options', run: () => handlers['open-options']() });
     items.push({ group: 'Actions', label: 'Toggle raw canonical JSON', run: () => handlers['toggle-raw']() });
     items.push({ group: 'Actions', label: 'Switch dark / light theme', run: () => handlers['toggle-theme']() });
@@ -2172,6 +2253,8 @@
     'clear-selection': () => { S.selected = null; render(); },
     'goto-model': () => setMode('model'),
     'reset-model': () => { $model.value = S.original; onEdit(); analyze(); },
+    'api-send': () => sendApi(false),
+    'api-reset': () => sendApi(true),
     fire: el => fireEvent(el.dataset.trigger, el.dataset.role),
     'fire-custom': () => {
       const t = ($('custom-trigger') || { value: '' }).value.trim();
@@ -2196,6 +2279,7 @@
   });
   document.addEventListener('change', e => {
     const t = e.target;
+    if (t && t.dataset && t.dataset.apiField) S.api[t.dataset.apiField] = t.value;
     if (t && t.dataset && t.dataset.simInput) S.sim.inputs[t.dataset.simInput] = t.value;
     if (t && t.dataset && t.dataset.bpChoice !== undefined) {
       S.bp.choice = t.value;
@@ -2205,6 +2289,7 @@
   });
   document.addEventListener('input', e => {
     const t = e.target;
+    if (t && t.dataset && t.dataset.apiField) S.api[t.dataset.apiField] = t.value;
     if (t && t.id === 'state-search') { S.query = t.value; render(); const again = document.getElementById('state-search'); if (again) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); } }
   });
   document.addEventListener('toggle', e => {

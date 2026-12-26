@@ -12,6 +12,8 @@ priv fn smoke_execute_blueprint(name: str) -> (modelhike.GenerationContext, mode
     let bundle = OfficialBlueprintFinder.new().bundle(name) ?? return (ctx, ms)
     ctx.prepare_for_blueprint(bundle)
     ctx.set("@container", modelhike.TemplateValue.ContainerRef(modelhike.ContainerId.new(0)))
+    ctx.set_str("model_json", modelhike.SemanticLowerer.semantic_fingerprint_json(ms))
+    ctx.set_str("model_document_json", modelhike.ModelDocument.to_json(ms))
     if ctx.blueprint_assets.get_cloned("main.ss") is .Some(main) && main.as_text() is .Some(script) {
         let _ = modelhike.TemplateEngine.execute_script(script, ms, mut ctx)
     }
@@ -72,4 +74,81 @@ test "react official blueprint main script smoke executes" {
     let (ctx, _ms) = smoke_execute_blueprint("web-react-app")
     assert std.text.join(ctx.diagnostics, "\n") == ""
     assert ctx.artifacts.len() > 5
+}
+
+test "playground-mock-backend-js official blueprint main script smoke executes" {
+    let (ctx, _ms) = smoke_execute_blueprint("playground-mock-backend-js")
+    assert std.text.join(ctx.diagnostics, "\n") == ""
+    assert ctx.artifacts.len() == 5
+    let app_found = false
+    for artifact in ctx.artifacts {
+        if artifact.path == "app.js" && artifact.content is modelhike.AssetContent.Text(text) {
+            app_found = true
+            assert text.contains("export const MODEL")
+            assert text.contains("\"semantics\":")
+            assert text.contains("export function createApp")
+            assert text.contains("\"entityId\": \"entity:Customer\"")
+            assert text.contains("\"type\": \"create\"")
+        }
+    }
+    assert app_found
+}
+
+test "playground-mock-ui-js official blueprint main script smoke executes" {
+    let (ctx, _ms) = smoke_execute_blueprint("playground-mock-ui-js")
+    assert std.text.join(ctx.diagnostics, "\n") == ""
+    assert ctx.artifacts.len() == 5
+    let index_found = false
+    let app_found = false
+    for artifact in ctx.artifacts {
+        if artifact.path == "index.html" && artifact.content is modelhike.AssetContent.Text(text) {
+            index_found = true
+            assert text.contains("ui.js")
+            assert text.contains("styles.css")
+        }
+        if artifact.path == "ui.js" && artifact.content is modelhike.AssetContent.Text(text) {
+            app_found = true
+            assert text.contains("export const MODEL")
+            assert text.contains("window.ModelHikeApi")
+            assert text.contains("data-action=\"new-record\"")
+        }
+    }
+    assert index_found
+    assert app_found
+}
+
+test "official blueprints publish capability manifests" {
+    let finder = OfficialBlueprintFinder.new()
+    for name in finder.blueprints_available() {
+        let caps = finder.capabilities(name) ?? return assert false
+        assert caps.schema_version == 1
+        assert caps.name == name
+        assert !caps.title.is_empty()
+        assert !caps.description.is_empty()
+        assert !caps.kind.is_empty()
+        assert !caps.language.is_empty()
+        assert !caps.stack.is_empty()
+        assert caps.playground == "api" || caps.playground == "ui" || caps.playground == "none"
+        assert caps.supports("entities")
+    }
+    let mock = finder.capabilities("playground-mock-backend-js") ?? return assert false
+    assert mock.kind == "api"
+    assert mock.language == "javascript"
+    assert mock.playground == "api"
+    assert mock.simulated
+    assert mock.supports("apis.create")
+    assert mock.supports("rules.decisionTable")
+    assert mock.feature_status("rules.decisionTree") == "exposed"
+    assert mock.feature_status("apis.customLogic") == "full"
+    let ui = finder.capabilities("playground-mock-ui-js") ?? return assert false
+    assert ui.kind == "ui"
+    assert ui.language == "javascript"
+    assert ui.playground == "ui"
+    assert ui.simulated
+    assert ui.supports("uiViews")
+    assert ui.supports("apis.customLogic")
+    let react = finder.capabilities("web-react-app") ?? return assert false
+    assert react.kind == "ui"
+    assert react.supports("uiViews")
+    assert react.playground == "none"
 }
