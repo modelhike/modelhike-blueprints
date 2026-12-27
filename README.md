@@ -25,7 +25,7 @@ Generated projects are starting points, not hardened production deployments. In 
 Add the package with Blood:
 
 ```sh
-blood pkg add github:modelhike/modelhike-blueprints@v0.5.0 --name modelhike_blueprints --caps=Env,Fs --allow-ffi
+blood pkg add github:modelhike/modelhike-blueprints@v0.5.1 --name modelhike_blueprints --caps=Env,Fs --allow-ffi
 ```
 
 Or declare it directly in `package.blood`:
@@ -34,7 +34,7 @@ Or declare it directly in `package.blood`:
 Package {
     name: "your_app"
     deps: [
-        Dep { name: "modelhike_blueprints", source: .Git { url: "https://github.com/modelhike/modelhike-blueprints.git", tag: "v0.5.0" }, caps: [.Env, .Fs], allow_ffi: true, allow_callbacks: ["pg_api_version", "pg_run"] }
+        Dep { name: "modelhike_blueprints", source: .Git { url: "https://github.com/modelhike/modelhike-blueprints.git", tag: "v0.5.1" }, caps: [.Env, .Fs], allow_ffi: true, allow_callbacks: ["pg_api_version", "pg_run"] }
     ]
     grants: [
         Grant { via: ["modelhike_blueprints", "modelhike"], caps: [.Env, .Fs, .Process], allow_ffi: true }

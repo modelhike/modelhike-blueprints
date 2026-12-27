@@ -1,6 +1,6 @@
 Package {
     name: "modelhike_blueprints"
-    version: "0.5.0"
+    version: "0.5.1"
     toolchain: "0.0.22"
     entry: "modelhike_blueprints.main"
     ffi: Ffi { symbols: ["pg_*"] }
