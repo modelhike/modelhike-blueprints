@@ -24,8 +24,6 @@ BLOOD_NO_VERDICT_CACHE=1 blood test
 
 `modelhike_cli` depends on this package, so blueprint behavior changes should also run CLI/engine tests when possible.
 
-When this checkout is a member of the ModelHike monorepo workspace, run workspace commands through `just workspace` from the monorepo root (for example `just workspace --in modelhike-blueprints test .`) so sibling dependencies resolve locally during development. For workflows that must execute with this package as the working directory, use `just workspace --in modelhike-blueprints ...` from the monorepo root.
-
 Package-directory workflows:
 
 ```sh
@@ -37,7 +35,7 @@ blood run modelhike_blueprints.main -- --blueprint all
 blood run modelhike_blueprints.main -- --input path/to/model.modelhike --blueprint web-react-app
 blood run modelhike_blueprints.main -- --output out/
 
-# build the full playground WASM (from the monorepo root use `just build-playground-wasm`)
+# build the full playground WASM
 blood build modelhike_blueprints.blueprints_playground --target wasm32-unknown-unknown --emit cdylib -o modelhike_playground.wasm
 ```
 
