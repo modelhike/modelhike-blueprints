@@ -80,7 +80,7 @@ pub fn Playground.wasm_run(input: [u8], mut out: [u8]) -> u32
 pub fn Playground.wasm_run_with_blueprints(input: [u8], mut out: [u8], bundles: Vec<modelhike.BlueprintAssetBundle>) -> u32
 ```
 
-It parses/validates models through the core pipeline, produces canonical JSON for `parse`, `verify`, `explain`, `step`, `blueprint`, and `blueprint-file`, and shares the ABI buffer/truncation contract with the export shim. Blueprint rendering also seeds `model_json` with the canonical semantic fingerprint JSON (entities, fields, invariants, flows, and rules) and `model_document_json` with the lossless full `ModelSpace` document (`ModelDocument.to_json`) so blueprints can emit executable semantics and preserve every parsed construct without loss.
+It parses/validates models through the core pipeline, produces canonical JSON for `parse`, `verify`, `explain`, `step`, `blueprint`, and `blueprint-file`, and shares the ABI buffer/truncation contract with the export shim. Blueprint rendering also seeds `model_json` with the canonical semantic fingerprint JSON (entities, fields, invariants, flows, and rules) and `model_document_json` with the lossless full `ModelSpace` document (`ms.to_json`) so blueprints can emit executable semantics and preserve every parsed construct without loss.
 
 ## Playground WASM bridge
 

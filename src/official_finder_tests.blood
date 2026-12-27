@@ -11,9 +11,9 @@ priv fn smoke_execute_blueprint(name: str) -> (modelhike.GenerationContext, mode
     let ctx = modelhike.GenerationContext.new()
     let bundle = OfficialBlueprintFinder.new().bundle(name) ?? return (ctx, ms)
     ctx.prepare_for_blueprint(bundle)
-    ctx.set("@container", modelhike.TemplateValue.ContainerRef(modelhike.ContainerId.new(0)))
+    ctx.set("@container", modelhike.ContainerWrapper.new(modelhike.ContainerId.new(0)).to_template_value())
     ctx.set_str("model_json", modelhike.SemanticLowerer.semantic_fingerprint_json(ms))
-    ctx.set_str("model_document_json", modelhike.ModelDocument.to_json(ms))
+    ctx.set_str("model_document_json", ms.to_json())
     if ctx.blueprint_assets.get_cloned("main.ss") is .Some(main) && main.as_text() is .Some(script) {
         let _ = modelhike.TemplateEngine.execute_script(script, ms, mut ctx)
     }
