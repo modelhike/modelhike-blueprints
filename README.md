@@ -25,7 +25,7 @@ Generated projects are starting points, not hardened production deployments. In 
 Add the package with Blood:
 
 ```sh
-blood pkg add github:modelhike/modelhike-blueprints@v0.4.0 --name modelhike_blueprints --caps=Env,Fs --allow-ffi
+blood pkg add github:modelhike/modelhike-blueprints@v0.5.0 --name modelhike_blueprints --caps=Env,Fs --allow-ffi
 ```
 
 Or declare it directly in `package.blood`:
@@ -34,7 +34,7 @@ Or declare it directly in `package.blood`:
 Package {
     name: "your_app"
     deps: [
-        Dep { name: "modelhike_blueprints", source: .Git { url: "https://github.com/modelhike/modelhike-blueprints.git", tag: "v0.4.0" }, caps: [.Env, .Fs], allow_ffi: true, allow_callbacks: ["pg_api_version", "pg_run"] }
+        Dep { name: "modelhike_blueprints", source: .Git { url: "https://github.com/modelhike/modelhike-blueprints.git", tag: "v0.5.0" }, caps: [.Env, .Fs], allow_ffi: true, allow_callbacks: ["pg_api_version", "pg_run"] }
     ]
     grants: [
         Grant { via: ["modelhike_blueprints", "modelhike"], caps: [.Env, .Fs, .Process], allow_ffi: true }
@@ -42,7 +42,7 @@ Package {
 }
 ```
 
-Then run `blood pkg lock`. The package depends on `modelhike` for the asset-bundle types and the generation pipeline; it has no other direct dependencies. Blood requires `.Env` and `.Fs` on the direct edge because the package boundary includes environment and host-filesystem operations, plus explicit FFI authority because the package uses native OS services. `modelhike_blueprints` owns the full playground WASM ABI, so its direct dependency approves the `pg_api_version`/`pg_run` callback exports; the transitive grant approves `modelhike` capabilities and FFI use for the v0.4.0 dependency, which no longer exports the old playground ABI. The repository name uses hyphens while the Blood package name uses an underscore, so `blood pkg add` needs `--name modelhike_blueprints`; the transitive `Grant` must already be present in the root manifest when using the add command.
+Then run `blood pkg lock`. The package depends on `modelhike` for the asset-bundle types and the generation pipeline; it has no other direct dependencies. Blood requires `.Env` and `.Fs` on the direct edge because the package boundary includes environment and host-filesystem operations, plus explicit FFI authority because the package uses native OS services. `modelhike_blueprints` owns the full playground WASM ABI, so its direct dependency approves the `pg_api_version`/`pg_run` callback exports; the transitive grant approves `modelhike` capabilities and FFI use for the v0.5.0 dependency, which no longer exports the old playground ABI. The repository name uses hyphens while the Blood package name uses an underscore, so `blood pkg add` needs `--name modelhike_blueprints`; the transitive `Grant` must already be present in the root manifest when using the add command.
 
 ## Quick Start
 
