@@ -1,10 +1,10 @@
 Package {
     name: "modelhike_blueprints"
-    version: "0.5.1"
+    version: "0.6.0"
     toolchain: "0.0.25"
     entry: "modelhike_blueprints.main"
     ffi: Ffi { symbols: ["pg_*"] }
     deps: [
-        Dep { name: "modelhike", source: .Git { url: "https://github.com/modelhike/modelhike.git", tag: "v0.5.0" }, caps: [.Env, .Fs, .Process], allow_ffi: true }
+        Dep { name: "modelhike", source: .Git { url: "https://github.com/modelhike/modelhike.git", tag: "v0.6.0" }, caps: [.Env, .Fs, .Process], allow_ffi: true }
     ]
 }
