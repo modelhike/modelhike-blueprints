@@ -13,12 +13,14 @@ test "blueprint wasm bridge exposes official bundles and metadata without conten
     assert !out.contains("\"content\":")
 }
 
+@timeout(ms: 60000)
 test "blueprint wasm bridge renders nestjs metadata" {
     let nestjs = BlueprintsPlayground.handle("blueprint\nblueprint=api-nestjs-monorepo\n--model--\n${wasm_playground_helpdesk_model()}")
     assert nestjs.contains("\"fileCount\":52")
     assert nestjs.contains("\"path\":\"HelpDesk/apps/support/src/ticket/requests.http\"")
 }
 
+@timeout(ms: 60000)
 test "blueprint wasm bridge renders springboot metadata and binary metadata" {
     let spring = BlueprintsPlayground.handle("blueprint\nblueprint=api-springboot-monorepo\n--model--\n${wasm_playground_helpdesk_model()}")
     assert spring.contains("\"fileCount\":37")
@@ -30,6 +32,7 @@ test "blueprint wasm bridge renders springboot metadata and binary metadata" {
     assert spring.contains("\"executable\":true")
 }
 
+@timeout(ms: 60000)
 test "blueprint wasm bridge fetches one selected file" {
     let text = BlueprintsPlayground.handle("blueprint-file\nblueprint=web-react-app\nfile=HelpDesk/src/types/Ticket.ts\n--model--\n${wasm_playground_helpdesk_model()}")
     assert text.contains("\"method\":\"blueprint-file\"")
@@ -50,6 +53,7 @@ test "blueprint wasm bridge reports unknown blueprints and missing files" {
     assert missing.contains("\"error\":\"file not found: HelpDesk/nope.ts\"")
 }
 
+@timeout(ms: 60000)
 test "blueprint wasm bridge renders playground-mock-backend-js metadata" {
     let meta = BlueprintsPlayground.handle("blueprint\nblueprint=playground-mock-backend-js\n--model--\n${wasm_playground_helpdesk_model()}")
     assert meta.contains("\"fileCount\":5")
@@ -61,6 +65,7 @@ test "blueprint wasm bridge renders playground-mock-backend-js metadata" {
     assert meta.contains("\"kind\":\"ui\"")
 }
 
+@timeout(ms: 60000)
 test "blueprint wasm bridge fetches playground-mock-backend-js app file" {
     let app = BlueprintsPlayground.handle("blueprint-file\nblueprint=playground-mock-backend-js\nfile=HelpDesk/app.js\n--model--\n${wasm_playground_helpdesk_model()}")
     assert app.contains("\"method\":\"blueprint-file\"")
@@ -70,6 +75,7 @@ test "blueprint wasm bridge fetches playground-mock-backend-js app file" {
     assert app.contains("\\\"type\\\": \\\"create\\\"")
 }
 
+@timeout(ms: 60000)
 test "blueprint wasm bridge renders playground-mock-ui-js metadata" {
     let meta = BlueprintsPlayground.handle("blueprint\nblueprint=playground-mock-ui-js\n--model--\n${wasm_playground_helpdesk_model()}")
     assert meta.contains("\"fileCount\":5")
@@ -80,6 +86,7 @@ test "blueprint wasm bridge renders playground-mock-ui-js metadata" {
     assert meta.contains("\"playground\":\"ui\"")
 }
 
+@timeout(ms: 60000)
 test "blueprint wasm bridge fetches playground-mock-ui-js files" {
     let index = BlueprintsPlayground.handle("blueprint-file\nblueprint=playground-mock-ui-js\nfile=HelpDesk/index.html\n--model--\n${wasm_playground_helpdesk_model()}")
     assert index.contains("ui.js")

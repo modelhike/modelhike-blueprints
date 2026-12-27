@@ -1074,7 +1074,7 @@ priv fn Playground.blueprint_metadata_json(generation: PgBlueprintGeneration, re
     ].to_vec()) }
     let capability_fields = Vec.new<modelhike.JsonField>()
     for capability in generation.capabilities {
-        capability_fields.push(modelhike.JsonField.new(capability.name.clone(), capability.capabilities.to_json_value()))
+        capability_fields.push(modelhike.JsonField.new(capability.name, capability.capabilities.to_json_value()))
     }
     modelhike.JsonValue.object([
         Playground.json_str("method", "blueprint"),

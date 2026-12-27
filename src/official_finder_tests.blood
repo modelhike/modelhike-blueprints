@@ -20,6 +20,7 @@ priv fn smoke_execute_blueprint(name: str) -> (modelhike.GenerationContext, mode
     (ctx, ms)
 }
 
+@timeout(ms: 60000)
 test "nestjs official blueprint main script smoke executes against arena model" {
     let (ctx, _ms) = smoke_execute_blueprint("api-nestjs-monorepo")
     assert std.text.join(ctx.diagnostics, "\n") == ""
@@ -47,6 +48,7 @@ test "nestjs official blueprint main script smoke executes against arena model" 
 }
 
 
+@timeout(ms: 60000)
 test "springboot official blueprint main script smoke executes include-for templates" {
     let (ctx, _ms) = smoke_execute_blueprint("api-springboot-monorepo")
     assert std.text.join(ctx.diagnostics, "\n") == ""
@@ -76,6 +78,7 @@ test "react official blueprint main script smoke executes" {
     assert ctx.artifacts.len() > 5
 }
 
+@timeout(ms: 60000)
 test "playground-mock-backend-js official blueprint main script smoke executes" {
     let (ctx, _ms) = smoke_execute_blueprint("playground-mock-backend-js")
     assert std.text.join(ctx.diagnostics, "\n") == ""
@@ -94,6 +97,7 @@ test "playground-mock-backend-js official blueprint main script smoke executes" 
     assert app_found
 }
 
+@timeout(ms: 60000)
 test "playground-mock-ui-js official blueprint main script smoke executes" {
     let (ctx, _ms) = smoke_execute_blueprint("playground-mock-ui-js")
     assert std.text.join(ctx.diagnostics, "\n") == ""

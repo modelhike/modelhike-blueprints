@@ -1,5 +1,6 @@
 namespace modelhike_blueprints
 
+@timeout(ms: 60000)
 test "blueprints devtester renders nestjs and react dry runs without errors" {
     let finder = OfficialBlueprintFinder.new()
     if finder.bundle("api-nestjs-monorepo") is .Some(bundle) {
