@@ -6,6 +6,8 @@ Package-local working notes for agents. Keep this file current when blueprint in
 
 `modelhike_blueprints` contains the official ModelHike blueprint resources, their deterministic embedded Blood asset bundles, and the full offline WASM playground bridge/ABI/browser assets under `src/wasm/`. It depends on `modelhike` for asset types, blueprint aggregation, scripting, generation, and compiler semantics. The package does not implement the compiler engine; it packages blueprint source folders so compiled binaries can render them without filesystem access to `resources/blueprints/`, and adapts the core into the browser wire protocol.
 
+Do not name a specific Blood version in current-state prose, docs, or examples; the `toolchain:` pins in the manifests are authoritative. Dated historical records such as changelogs are exempt.
+
 ## Commands
 
 Run normal Blood commands from this package directory:
