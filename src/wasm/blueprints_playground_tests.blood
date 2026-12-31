@@ -1,5 +1,9 @@
 namespace modelhike_blueprints
 
+priv fn wasm_playground_violation_model() -> str {
+    "ViolationApp\n============\n+ Inv\n\nItem\n====\n** id: ID\n- amount: Int { amount >= 0 }\n\nFlow\n>>>>\nstate OPEN\nstate DONE\n[*] --> OPEN\n\\__ OPEN -> DONE : go [any]\n"
+}
+
 priv fn wasm_playground_helpdesk_model() -> str {
     "===\nHelpDesk #blueprint(web-react-app)\n====\n+ Support\n\n=== Support ===\n\nRequester\n=========\n** id: ID\n* email: String\n- display Name: String\n\nTicket\n======\n** id: ID\n* title: String\n* requester: Reference@Requester\n- urgency: Int { urgency >= 0 }\n\n# APIs [\"/ticket\"]\n@ apis:: create, list, get-by-id\n#\n\nTicket Lifecycle\n>>>>>>>>>>>>>>>>\nstate OPEN\nstate IN_PROGRESS\nstate RESOLVED\n[*] --> OPEN\n\\__ OPEN -> IN_PROGRESS : start {urgency >= 0} [agent]\n\\__ IN_PROGRESS -> RESOLVED : resolve {urgency >= 0} [agent]\n"
 }
@@ -94,4 +98,76 @@ test "blueprint wasm bridge fetches playground-mock-ui-js files" {
     assert app.contains("export const MODEL")
     assert app.contains("window.ModelHikeApi")
     assert app.contains("data-action=\\\"new-record\\\"")
+}
+
+@timeout(ms: 60000)
+test "blueprint wasm bridge repeated model marker and option delimiters stay deterministic" {
+    let marked = wasm_playground_helpdesk_model().replace("Ticket\n======", "// --model-- marker\nTicket\n======")
+    let out = BlueprintsPlayground.handle("blueprint\nblueprint=web-react-app\n--model--\n${marked}")
+    assert out.contains("\"method\":\"blueprint\"")
+    assert out.contains("\"fileCount\":12")
+    assert out == BlueprintsPlayground.handle("blueprint\nblueprint=web-react-app\n--model--\n${marked}")
+    let opts = BlueprintsPlayground.handle("blueprint\nblueprint=web-react-app\ncontainer=HelpDesk\n\n--model--\n${wasm_playground_helpdesk_model()}")
+    assert opts.contains("\"fileCount\":12")
+    assert opts == BlueprintsPlayground.handle("blueprint\nblueprint=web-react-app\ncontainer=HelpDesk\n\n--model--\n${wasm_playground_helpdesk_model()}")
+    let missing = BlueprintsPlayground.handle("blueprint-file\nblueprint=web-react-app\nfile=HelpDesk/nope.ts\n--model--\n${wasm_playground_helpdesk_model()}")
+    assert missing == BlueprintsPlayground.handle("blueprint-file\nblueprint=web-react-app\nfile=HelpDesk/nope.ts\n--model--\n${wasm_playground_helpdesk_model()}")
+}
+
+priv fn emit_wasm_parity_case(dir: str, name: str, request: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let output = BlueprintsPlayground.handle(request)
+    std.sys.write_text("${dir}/input-${name}.txt", request)?
+    std.sys.write_text("${dir}/expected-${name}.json", output)?
+}
+
+@timeout(ms: 60000)
+test "emit wasm parity expected outputs when MH_WASM_PARITY_DIR is set" {
+    provide { std.sys.Host } {
+        let inventory = modelhike.VerifyFixtures.text("inventory.modelhike")
+        let leave = modelhike.VerifyFixtures.text("leave.modelhike")
+        let order = modelhike.VerifyFixtures.text("order_payment.modelhike")
+        let helpdesk = wasm_playground_helpdesk_model()
+        let probe = BlueprintsPlayground.handle("parse\n${inventory}")
+        assert probe.contains("\"method\":\"parse\"")
+        if std.sys.Env.var_non_empty("MH_WASM_PARITY_DIR") is .Some(dir) {
+            std.sys.Fs.make_dir_all(dir)?
+            emit_wasm_parity_case(dir, "leave-parse", "parse\n${leave}")?
+            emit_wasm_parity_case(dir, "leave-verify", "verify\n${leave}")?
+            emit_wasm_parity_case(dir, "leave-explain", "explain\n${leave}")?
+            emit_wasm_parity_case(dir, "leave-step", "step\nsubmit|employee|\ncancel|employee|\n--model--\n${leave}")?
+            emit_wasm_parity_case(dir, "inventory-parse", "parse\n${inventory}")?
+            emit_wasm_parity_case(dir, "inventory-verify", "verify\n${inventory}")?
+            emit_wasm_parity_case(dir, "inventory-verify-state-cap-one", "verify\nmax_states=1\n--model--\n${inventory}")?
+            emit_wasm_parity_case(dir, "inventory-verify-depth-one", "verify\nmax_depth=1\n--model--\n${inventory}")?
+            emit_wasm_parity_case(dir, "violation-verify-depth-one", "verify\nmax_depth=1\n--model--\n${wasm_playground_violation_model()}")?
+            emit_wasm_parity_case(dir, "violation-verify-state-cap", "verify\nmax_states=1\n--model--\n${wasm_playground_violation_model()}")?
+            emit_wasm_parity_case(dir, "leave-verify-exact-state-cap", "verify\nmax_states=5\n--model--\n${leave}")?
+            emit_wasm_parity_case(dir, "inventory-explain", "explain\n${inventory}")?
+            emit_wasm_parity_case(dir, "inventory-step", "step\ndeplete|any|stock=1\nrestock|any|stock=2\n--model--\n${inventory}")?
+            emit_wasm_parity_case(dir, "inventory-step-duplicate-inputs", "step\ndeplete|any|stock=1,stock=2\n--model--\n${inventory}")?
+            emit_wasm_parity_case(dir, "order-parse", "parse\n${order}")?
+            emit_wasm_parity_case(dir, "order-verify", "verify\n${order}")?
+            emit_wasm_parity_case(dir, "helpdesk-parse", "parse\n${helpdesk}")?
+            emit_wasm_parity_case(dir, "helpdesk-verify", "verify\n${helpdesk}")?
+            emit_wasm_parity_case(dir, "helpdesk-explain", "explain\n${helpdesk}")?
+            emit_wasm_parity_case(dir, "helpdesk-step", "step\nstart|agent|urgency=1\nresolve|agent|urgency=1\n--model--\n${helpdesk}")?
+            emit_wasm_parity_case(dir, "helpdesk-blueprint", "blueprint\n${helpdesk}")?
+            emit_wasm_parity_case(dir, "helpdesk-blueprint-file-text", "blueprint-file\nfile=HelpDesk/src/types/Ticket.ts\n--model--\n${helpdesk}")?
+            emit_wasm_parity_case(dir, "helpdesk-blueprint-file-binary", "blueprint-file\nblueprint=api-springboot-monorepo\nfile=HelpDesk/gradle/wrapper/gradle-wrapper.jar\n--model--\n${helpdesk}")?
+            emit_wasm_parity_case(dir, "failure-unknown-method", "unknown\n")?
+            emit_wasm_parity_case(dir, "failure-empty-request", "")?
+            emit_wasm_parity_case(dir, "failure-no-newline", "parse")?
+            emit_wasm_parity_case(dir, "failure-malformed-options", "verify\nmax_states=99999\nmax_depth=not-a-number\nbounds=stock=high..low,broken\nroles=\n--model--\n${inventory}")?
+            emit_wasm_parity_case(dir, "failure-malformed-events", "step\nignored\ndeplete|any|stock=abc,broken\n--model--\n${inventory}")?
+            emit_wasm_parity_case(dir, "failure-repeated-marker", "verify\n--model--\n${inventory.replace("InventoryItem", "// --model-- marker\nInventoryItem")}")?
+            emit_wasm_parity_case(dir, "failure-counterexample", "verify\n${helpdesk.replace(" {urgency >= 0}", "")}")?
+            emit_wasm_parity_case(dir, "failure-bounded-cutoff", "verify\nmax_states=2\nmax_depth=12\n--model--\n${helpdesk}")?
+            emit_wasm_parity_case(dir, "failure-unknown-blueprint", "blueprint\nblueprint=missing\n--model--\n${helpdesk}")?
+            emit_wasm_parity_case(dir, "failure-missing-blueprint-file", "blueprint-file\nblueprint=web-react-app\nfile=HelpDesk/nope.ts\n--model--\n${helpdesk}")?
+            emit_wasm_parity_case(dir, "abi-lossy-utf8-replacement", "parse\n�\n")?
+            emit_wasm_parity_case(dir, "abi-lossy-utf8-double-replacement", "parse\n��\n")?
+            emit_wasm_parity_case(dir, "abi-lossy-utf8-malformed-continuation", "parse\n�(�\n")?
+            assert std.sys.Fs.exists("${dir}/expected-inventory-verify.json")?
+        }
+    }
 }
