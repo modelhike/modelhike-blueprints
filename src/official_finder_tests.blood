@@ -156,3 +156,52 @@ test "official blueprints publish capability manifests" {
     assert react.supports("uiViews")
     assert react.playground == "none"
 }
+
+priv fn execute_official_blueprint(name: str, ms: modelhike.ModelSpace) -> modelhike.GenerationContext {
+    let ctx = modelhike.GenerationContext.new()
+    let bundle = OfficialBlueprintFinder.new().bundle(name) ?? return ctx
+    ctx.prepare_for_blueprint(bundle)
+    ctx.set("@container", modelhike.ContainerWrapper.new(modelhike.ContainerId.new(0)).to_template_value())
+    ctx.set_str("model_json", modelhike.SemanticLowerer.semantic_fingerprint_json(ms))
+    ctx.set_str("model_document_json", ms.to_json())
+    if ctx.blueprint_assets.get_cloned("main.ss") is .Some(main) && main.as_text() is .Some(script) {
+        let _ = modelhike.TemplateEngine.execute_script(script, ms, mut ctx)
+    }
+    ctx
+}
+
+priv fn artifact_digest(artifact: modelhike.GeneratedArtifact) -> str {
+    match artifact.content {
+        .Text(text) => modelhike.Digest.sha256_str(text),
+        .Binary(bytes) => modelhike.Digest.sha256_bytes(bytes),
+    }
+}
+
+@timeout(ms: 60000)
+test "official blueprints produce deterministic sorted artifact plans" {
+    let ms = smoke_fixture_ms()
+    let finder = OfficialBlueprintFinder.new()
+    let names = finder.blueprints_available()
+    assert names == ["api-nestjs-monorepo", "api-springboot-monorepo", "playground-mock-backend-js", "playground-mock-ui-js", "web-react-app"]
+    for name in names {
+        let first = execute_official_blueprint(name, ms)
+        let second = execute_official_blueprint(name, ms)
+        assert std.text.join(first.diagnostics, "\n") == ""
+        assert std.text.join(second.diagnostics, "\n") == ""
+        let plan_a = modelhike.ArtifactPlan { artifacts: first.artifacts.clone(), diagnostics: [], shell_commands: [], aborted: first.aborted }
+        let plan_b = modelhike.ArtifactPlan { artifacts: second.artifacts.clone(), diagnostics: [], shell_commands: [], aborted: second.aborted }
+        let sorted_a = plan_a.sorted_artifacts()
+        let sorted_b = plan_b.sorted_artifacts()
+        assert sorted_a.len() == sorted_b.len()
+        assert sorted_a.len() > 0
+        for i in 0..sorted_a.len() {
+            assert sorted_a[i].path == sorted_b[i].path
+            assert sorted_a[i].mode == sorted_b[i].mode
+            assert artifact_digest(sorted_a[i]) == artifact_digest(sorted_b[i])
+        }
+        let paths = plan_a.paths()
+        let sorted_paths = paths.clone()
+        sorted_paths.sort()
+        assert paths == sorted_paths
+    }
+}
