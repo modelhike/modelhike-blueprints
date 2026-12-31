@@ -40,9 +40,8 @@ priv struct PgBlueprintGeneration {
 priv fn Playground.lower_and_validate(text: str) -> PgLowering {
     let loaded = modelhike.InlineModelLoader.single("playground.modelhike", text).load()
     let parsed = modelhike.ModelFileParser.parse_loaded(loaded.clone())
-    let ms = modelhike.HydrateModelsPass.hydrate(parsed)
-    let ms_annotated = modelhike.PassDownAndProcessAnnotationsPass.run(ms.clone())
-    let diagnostics = modelhike.ValidateModelsPass.validate(ms_annotated, loaded.clone())
+    let ms = modelhike.PassDownAndProcessAnnotationsPass.run(modelhike.HydrateModelsPass.hydrate(parsed))
+    let diagnostics = modelhike.ValidateModelsPass.validate(ms, loaded.clone())
     let ir = modelhike.SemanticLowerer.lower(ms, move loaded)
     PgLowering { ir, diagnostics }
 }
@@ -159,7 +158,7 @@ pub fn Playground.profile_for(ir: modelhike.SemanticIr, opts_text: str) -> model
                     let hi0 = std.num.parse_i64(range[1].trim()) ?? 0
                     let low = std.num.min(lo, hi0)
                     let high = std.num.max(lo, hi0)
-                    let hi = if high - low > 16 { std.num.min(high, low + 16) } else { high }
+                    let hi = if low <= std.i64.MAX - 16 && high > low + 16 { low + 16 } else { high }
                     lo = low
                     next.push(modelhike.DomainBound { input: pair.before.trim(), lo, hi })
                 }
@@ -391,6 +390,7 @@ priv fn Playground.verify_json(ir: modelhike.SemanticIr, profile: modelhike.Fini
     let outgoing = std.Map.new<str, u64>()
     let edges: u64 = 0
     let cutoff = false
+    let state_cap_hit = false
     let violation_id = ""
     let violation_key = ""
     let max_depth_reached: u64 = 0
@@ -402,7 +402,6 @@ priv fn Playground.verify_json(ir: modelhike.SemanticIr, profile: modelhike.Fini
         let key = queue.pop_front() ?? break
         let depth = depths.lookup_str(key) ?? 0u64
         let from_index = index_of.lookup_str(key) ?? 0u64
-        if profile.max_depth > 0 && depth >= profile.max_depth { cutoff = true; continue }
         let state = modelhike.FiniteExploration.decode_state(key)
         let broken = Vec.new<verify.FailureId>()
         model.verify_failures(state, mut broken)
@@ -410,6 +409,8 @@ priv fn Playground.verify_json(ir: modelhike.SemanticIr, profile: modelhike.Fini
             violation_id = broken[0].text()
             violation_key = key.clone()
         }
+        if profile.max_depth > 0 && depth >= profile.max_depth { cutoff = true; continue }
+        if state_cap_hit { continue }
         for action in modelhike.FiniteExploration.actions_for(ir, state, profile) {
             let cmd = action.to_command()
             let env = modelhike.StepEnv.new(action.role)
@@ -436,9 +437,14 @@ priv fn Playground.verify_json(ir: modelhike.SemanticIr, profile: modelhike.Fini
             if stepped is .Some(pair) {
                 let next_state = pair.0.clone()
                 let outcome_name = pair.1.clone()
+                let next_key = modelhike.FiniteExploration.encode_state(next_state)
+                if !index_of.contains_str(next_key) && profile.max_states > 0 && index_of.len() >= profile.max_states {
+                    cutoff = true
+                    state_cap_hit = true
+                    break
+                }
                 edges += 1
                 outgoing.insert(key.clone(), (outgoing.lookup_str(key) ?? 0u64) + 1)
-                let next_key = modelhike.FiniteExploration.encode_state(next_state)
                 if !index_of.contains_str(next_key) {
                     index_of.insert(next_key.clone(), keys.len())
                     keys.push(next_key.clone())
@@ -448,7 +454,6 @@ priv fn Playground.verify_json(ir: modelhike.SemanticIr, profile: modelhike.Fini
                     parent_keys.insert(next_key.clone(), key.clone())
                     parent_actions.insert(next_key.clone(), action.key.clone())
                     parent_index.insert(next_key.clone(), from_index)
-                    if profile.max_states > 0 && index_of.len() >= profile.max_states { cutoff = true }
                 }
                 if edge_jsons.len() < 400 {
                     edge_jsons.push(modelhike.JsonValue.object([
@@ -463,7 +468,6 @@ priv fn Playground.verify_json(ir: modelhike.SemanticIr, profile: modelhike.Fini
                 }
             }
         }
-        if profile.max_states > 0 && index_of.len() >= profile.max_states { cutoff = true; break }
     }
     // per-state detail in BFS index order
     let state_jsons = Vec.new<modelhike.JsonValue>()
@@ -736,7 +740,24 @@ priv fn Playground.step_json(ir: modelhike.SemanticIr, events_text: str) -> str 
             _ => "unsupported",
         }
         lines.push("step ${i} outcome=${tag} state=${modelhike.FiniteExploration.encode_state(state)}")
-        let inputs = [modelhike.JsonField.new(ev.input_names[j].clone(), .Int(ev.input_values[j])) for j in 0..ev.input_names.len() if j < ev.input_values.len()]
+        let unique_names = Vec.new<str>()
+        let unique_values = Vec.new<i64>()
+        let pair_count = std.num.min(ev.input_names.len(), ev.input_values.len())
+        for j in 0..pair_count {
+            let name = ev.input_names[j].clone()
+            let value = ev.input_values[j]
+            let found = 0 - 1i64
+            for k in 0..unique_names.len() {
+                if unique_names[k] == name { found = k.to_i64() }
+            }
+            if found >= 0 {
+                unique_values[found.to_u64()] = value
+            } else {
+                unique_names.push(name)
+                unique_values.push(value)
+            }
+        }
+        let inputs = [modelhike.JsonField.new(unique_names[j].clone(), .Int(unique_values[j])) for j in 0..unique_names.len()]
         trace.push(modelhike.JsonValue.object([
             Playground.json_u64("step", i),
             Playground.json_str("trigger", ev.trigger),

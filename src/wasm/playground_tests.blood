@@ -8,6 +8,36 @@ priv fn PlaygroundTestSupport.request(method: str, rel: str) -> str {
     "${method}\n${text}"
 }
 
+priv fn PlaygroundTestSupport.ir_from_text(text: str) -> modelhike.SemanticIr {
+    let loaded = modelhike.InlineModelLoader.single("playground.modelhike", text).load()
+    let parsed = modelhike.ModelFileParser.parse_loaded(loaded.clone())
+    let ms = modelhike.PassDownAndProcessAnnotationsPass.run(modelhike.HydrateModelsPass.hydrate(parsed))
+    modelhike.SemanticLowerer.lower(ms, move loaded)
+}
+
+priv fn PlaygroundTestSupport.ir(rel: str) -> modelhike.SemanticIr {
+    PlaygroundTestSupport.ir_from_text(modelhike.VerifyFixtures.text(rel))
+}
+
+priv fn PlaygroundTestSupport.assert_verify_matches_bfs_text(text: str, opts: str) {
+    let ir = PlaygroundTestSupport.ir_from_text(text)
+    let profile = Playground.profile_for(ir, opts)
+    let bfs = modelhike.BfsExplorer.explore(ir, profile)
+    let request = if opts.is_empty() { "verify\n${text}" } else { "verify\n${opts}\n--model--\n${text}" }
+    let out = Playground.handle(request)
+    assert out.contains("\"cutoff\":${bfs.cutoff},")
+    assert out.contains("\"edges\":${bfs.edges},")
+    assert out.contains("\"exhausted\":${bfs.exhausted},")
+    assert out.contains("\"states\":${bfs.states},")
+    assert out.contains("\"violationId\":\"${bfs.violation_id}\",")
+    assert out.contains("\"violationSteps\":${bfs.violation_trace.len()},")
+    assert out.contains("\"zeroTransitions\":${bfs.zero_transitions}")
+}
+
+priv fn PlaygroundTestSupport.assert_verify_matches_bfs(rel: str, opts: str) {
+    PlaygroundTestSupport.assert_verify_matches_bfs_text(modelhike.VerifyFixtures.text(rel), opts)
+}
+
 test "playground parse verify and explain produce canonical json for all fixtures" {
     provide { std.sys.Host } {
         for fixture in ["inventory", "leave", "order_payment"].to_vec() {
@@ -141,6 +171,37 @@ test "playground step method replays events deterministically" {
     }
 }
 
+test "playground verify detects invariant violations at depth and state boundaries" {
+    let model = """
+ViolationApp
+============
++ Inv
+
+Item
+====
+** id: ID
+- amount: Int { amount >= 0 }
+
+Flow
+>>>>
+state OPEN
+state DONE
+[*] --> OPEN
+\\__ OPEN -> DONE : go [any]
+"""
+    for opts in ["", "max_depth=1", "max_depth=2", "max_states=2", "max_states=5"].to_vec() {
+        PlaygroundTestSupport.assert_verify_matches_bfs_text(model, opts)
+    }
+    let out = Playground.handle("verify\nmax_depth=1\n--model--\n${model}")
+    assert !out.contains("\"violationId\":\"\"")
+    assert out.contains("\"violationSteps\":1")
+    assert out.contains("\"verdict\":\"violated\"")
+    let state_cap = Playground.handle("verify\nmax_states=1\n--model--\n${model}")
+    assert state_cap.contains("\"states\":1")
+    assert state_cap.contains("\"edges\":0")
+    assert state_cap.contains("\"cutoff\":true")
+}
+
 test "playground verify clamps numeric overrides and ignores malformed option lines" {
     provide { std.sys.Host } {
         let inventory = modelhike.VerifyFixtures.text("inventory.modelhike")
@@ -149,6 +210,72 @@ test "playground verify clamps numeric overrides and ignores malformed option li
         assert out.contains("\"maxDepth\":12")
         assert out.contains("\"domainBounds\":[{\"hi\":0,\"input\":\"stock\",\"lo\":0}]")
         assert out.contains("\"roles\":[\"any\"]")
+    }
+}
+
+test "playground verify agrees with BFS counts cutoffs and violations" {
+    provide { std.sys.Host } {
+        for opts in [
+            "",
+            "max_states=1",
+            "max_states=2",
+            "max_states=3",
+            "max_states=5",
+            "max_states=11",
+            "max_states=12",
+            "max_states=100",
+            "max_depth=1",
+            "max_depth=2",
+            "max_depth=3",
+            "max_depth=4",
+            "max_depth=20",
+            "roles=custom_role",
+            "bounds=stock=0..0\nmax_states=1",
+            "bounds=stock=-1..1\nmax_depth=1",
+            "bounds=stock=-1..1\nmax_depth=2\nmax_states=4",
+        ].to_vec() {
+            PlaygroundTestSupport.assert_verify_matches_bfs("inventory.modelhike", opts)
+        }
+        for opts in [
+            "",
+            "max_states=1",
+            "max_states=2",
+            "max_states=3",
+            "max_states=4",
+            "max_states=5",
+            "max_states=6",
+            "max_depth=1",
+            "max_depth=2",
+            "max_depth=3",
+        ].to_vec() {
+            PlaygroundTestSupport.assert_verify_matches_bfs("leave.modelhike", opts)
+        }
+        for opts in [
+            "",
+            "max_states=1",
+            "max_states=2",
+            "max_states=7",
+            "max_states=15",
+            "max_states=16",
+            "max_states=17",
+            "max_depth=1",
+            "max_depth=2",
+            "max_depth=3",
+            "max_depth=4",
+            "max_depth=10",
+        ].to_vec() {
+            PlaygroundTestSupport.assert_verify_matches_bfs("order_payment.modelhike", opts)
+        }
+    }
+}
+
+test "playground step deduplicates repeated input names using the last value" {
+    provide { std.sys.Host } {
+        let text = modelhike.VerifyFixtures.text("inventory.modelhike")
+        let out = Playground.handle("step\ndeplete|any|stock=1,stock=2\n--model--\n${text}")
+        assert out.contains("\"inputs\":{\"stock\":2}")
+        assert !out.contains("\"stock\":1")
+        assert out.contains("\"stock\":2")
     }
 }
 
@@ -295,4 +422,76 @@ test "playground wasm helper reports truncation need when output buffer is small
     let n = Playground.wasm_run(input, mut out)
     assert (n & 0x80000000u32) != 0u32
     assert (n & 0x7fffffffu32) > 2u32
+}
+
+test "playground repeated model marker stays in model text" {
+    provide { std.sys.Host } {
+        let inventory = modelhike.VerifyFixtures.text("inventory.modelhike")
+        let marked = inventory.replace("InventoryItem", "// --model-- marker\nInventoryItem")
+        let request = "verify\nmax_states=64\n--model--\n${marked}"
+        let out = Playground.handle(request)
+        assert out.contains("\"method\":\"verify\"")
+        assert out.contains("\"verdict\":\"exhaustive_finite\"")
+        assert out.contains("\"maxStates\":64")
+        assert out == Playground.handle(request)
+    }
+}
+
+test "playground repeated and trailing delimiters parse safely" {
+    provide { std.sys.Host } {
+        let inventory = modelhike.VerifyFixtures.text("inventory.modelhike")
+        let request = "verify\nmax_states=4\nbounds=stock=0..1=extra,,\nroles=,,any,\n--model--\n${inventory}"
+        let out = Playground.handle(request)
+        assert out.contains("\"maxStates\":4")
+        assert out.contains("\"domainBounds\":[{\"hi\":1,\"input\":\"stock\",\"lo\":0}]")
+        assert out.contains("\"roles\":[\"any\"]")
+        assert !out.contains("\"error\"")
+        let step_request = "step\ndeplete|any|stock=1,,,,\n--model--\n${inventory}"
+        let step_out = Playground.handle(step_request)
+        assert step_out.contains("\"method\":\"step\"")
+        assert step_out.contains("\"steps\":1")
+        assert step_out == Playground.handle(step_request)
+    }
+}
+
+test "playground extreme i64 bounds clamp without overflow" {
+    provide { std.sys.Host } {
+        let inventory = modelhike.VerifyFixtures.text("inventory.modelhike")
+        let out = Playground.handle("verify\nbounds=stock=-9223372036854775808..9223372036854775807\nmax_states=2\n--model--\n${inventory}")
+        assert out.contains("\"domainBounds\":[{\"hi\":-9223372036854775792,\"input\":\"stock\",\"lo\":-9223372036854775808}]")
+        assert out.contains("\"maxStates\":2")
+        assert !out.contains("\"error\"")
+        let reversed = Playground.handle("verify\nbounds=stock=9223372036854775807..-9223372036854775808\nmax_states=2\n--model--\n${inventory}")
+        assert reversed == out
+        let near_max = Playground.handle("verify\nbounds=stock=9223372036854775787..9223372036854775807\nmax_states=2\n--model--\n${inventory}")
+        assert near_max.contains("\"domainBounds\":[{\"hi\":9223372036854775803,\"input\":\"stock\",\"lo\":9223372036854775787}]")
+    }
+}
+
+test "playground responses are byte-identical across repeated calls" {
+    provide { std.sys.Host } {
+        let inventory = modelhike.VerifyFixtures.text("inventory.modelhike")
+        let leave = modelhike.VerifyFixtures.text("leave.modelhike")
+        let requests = [
+            "parse\n${inventory}",
+            "verify\n${inventory}",
+            "explain\n${inventory}",
+            "step\ndeplete|any|stock=1\nrestock|any|stock=2\n--model--\n${inventory}",
+            "parse\n${leave}",
+            "verify\n${leave}",
+            "explain\n${leave}",
+            "step\nsubmit|employee|\ncancel|employee|\n--model--\n${leave}",
+            "unknown\n",
+            "",
+            "parse",
+        ].to_vec()
+        for request in requests {
+            let a = Playground.handle(request)
+            let b = Playground.handle(request)
+            assert a == b
+            assert a.starts_with("{")
+            assert a.ends_with("}")
+            assert !a.contains("\n")
+        }
+    }
 }
